@@ -2,14 +2,14 @@ import { useSyncExternalStore } from 'react';
 import type { AppState, Entry, Harvest, Planting, Product } from './types';
 
 const KEY = 'sobat-cabe:v1';
-const initial: AppState = { plantings: [], entries: [], customProducts: [], shopDone: {}, harvests: [], done: {}, settings: { notify: false, endHst: 180 } };
+const initial: AppState = { plantings: [], entries: [], customProducts: [], shopDone: {}, harvests: [], done: {}, settings: { notify: false, endHst: 180, wa: { enabled: false, phone: '', secret: '', tomorrow: true, push: false } } };
 
 function load(): AppState {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw);
-      return { ...initial, ...s, settings: { ...initial.settings, ...(s.settings ?? {}) } };
+      return { ...initial, ...s, settings: { ...initial.settings, ...(s.settings ?? {}), wa: { ...initial.settings.wa, ...(s.settings?.wa ?? {}) } } };
     }
   } catch { /* storage dapat diblokir */ }
   return initial;
@@ -72,12 +72,15 @@ export const actions = {
   },
   addHarvest(h: Omit<Harvest, 'id'>) { set({ ...state, harvests: [...state.harvests, { ...h, id: uid() }] }); },
   removeHarvest(id: string) { set({ ...state, harvests: state.harvests.filter((h) => h.id !== id) }); },
+  patchWa(patch: Partial<AppState['settings']['wa']>) {
+    set({ ...state, settings: { ...state.settings, wa: { ...state.settings.wa, ...patch } } });
+  },
   setSettings(patch: Partial<AppState['settings']>) { set({ ...state, settings: { ...state.settings, ...patch } }); },
   exportJSON: () => JSON.stringify(state, null, 2),
   importJSON(text: string) {
     const s = JSON.parse(text);
     if (!Array.isArray(s.plantings)) throw new Error('Format berkas tidak valid');
-    set({ ...initial, ...s, settings: { ...initial.settings, ...(s.settings ?? {}) } });
+    set({ ...initial, ...s, settings: { ...initial.settings, ...(s.settings ?? {}), wa: { ...initial.settings.wa, ...(s.settings?.wa ?? {}) } } });
   },
   reset() { set(initial); }
 };

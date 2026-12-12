@@ -1,9 +1,9 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { actions, useStore } from '../lib/store';
 import { CAT, buildSchedule, doneKey, hstNow, stageOf } from '../lib/schedule';
-import { diffDays, fmt, todayISO } from '../lib/date';
-import { Empty, PageHead, TaskCard } from '../components';
+import { diffDays, fmt, relative, todayISO } from '../lib/date';
+import { CalendarExport, Empty, PageHead, TaskCard, toggleTask } from '../components';
 import { PlantingForm } from './Plantings';
 import { nf, rp } from '../lib/calc';
 import { defSprayTanks } from '../lib/needs';
@@ -21,6 +21,7 @@ export default function PlantingDetail() {
   const [filter, setFilter] = useState<Filter>('next');
   const [cat, setCat] = useState<Category | 'all'>('all');
   const [editing, setEditing] = useState(false);
+  const anchor = useRef<HTMLDivElement>(null);
   const today = todayISO();
   const tasks = useMemo(() => (p ? buildSchedule(p, s.settings.endHst) : []), [p, s.settings.endHst]);
 
@@ -34,7 +35,12 @@ export default function PlantingDetail() {
     if (filter === 'next') return !isDone(t) && (t.date >= today || diffDays(today, t.date) <= 14);
     return true;
   });
-  const firstUpcoming = shown.findIndex((t) => t.date >= today);
+  const groups = shown.reduce<{ date: string; list: Task[] }[]>((acc, t) => {
+    const g = acc[acc.length - 1];
+    if (g && g.date === t.date) g.list.push(t); else acc.push({ date: t.date, list: [t] });
+    return acc;
+  }, []);
+  const anchorDate = groups.find((g) => g.date >= today)?.date;
 
   return (
     <>
@@ -66,12 +72,18 @@ export default function PlantingDetail() {
             ))}
           </div>
           {shown.length === 0 && <Empty>Tidak ada tugas pada filter ini.</Empty>}
-          {shown.map((t, i) => (
-            <div key={t.key}>
-              {i === firstUpcoming && filter !== 'done' && <div className="today-line"><span>Hari ini · {fmt(today, { day: 'numeric', month: 'short' })}</span></div>}
-              <TaskCard task={t} today={today} done={isDone(t)} onToggle={() => actions.toggleDone(p.id, t.key, today)} />
+          {groups.map((g) => (
+            <div key={g.date} ref={g.date === anchorDate ? anchor : undefined} className="day">
+              <div className={'day-head' + (g.date === today ? ' today' : g.date < today ? ' past' : '')}>
+                <b>{g.date === today ? 'Hari ini' : relative(g.date, today)}</b>
+                <span>{fmt(g.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+              </div>
+              {g.list.map((t) => (
+                <TaskCard key={t.key} task={t} today={today} showDate={false} done={isDone(t)} onToggle={() => toggleTask(p.id, t, isDone(t), today)} />
+              ))}
             </div>
           ))}
+          {anchorDate && filter !== 'done' && <button className="fab" onClick={() => anchor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>↓ Ke hari ini</button>}
         </>
       )}
 
@@ -103,6 +115,10 @@ export default function PlantingDetail() {
               </div>
             </section>
           )}
+          <section className="card">
+            <h2 className="sec first">Ekspor ke kalender</h2>
+            <CalendarExport plantings={[p]} name={p.name} />
+          </section>
         </>
       )}
     </>

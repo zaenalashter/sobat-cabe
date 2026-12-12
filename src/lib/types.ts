@@ -39,8 +39,19 @@ export interface Task {
   optional?: boolean;
 }
 
+export interface WaSettings {
+  enabled: boolean;
+  phone: string;
+  secret: string; // kode rahasia (APP_SECRET di server)
+  tomorrow: boolean; // sertakan tugas besok
+  push: boolean; // notifikasi push aktif di perangkat ini
+  pushSub?: { endpoint: string; keys: { p256dh: string; auth: string } };
+  lastSync?: string;
+}
+
 export interface Settings {
   notify: boolean;
+  wa: WaSettings;
   endHst: number; // akhir jadwal spray generatif
 }
 

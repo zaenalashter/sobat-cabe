@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
@@ -29,7 +32,7 @@ export default defineConfig({
           { name: 'Kalkulator', url: '/kalkulator', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] }
         ]
       },
-      workbox: { navigateFallback: '/index.html', globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'] }
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'] }
     })
   ]
 });

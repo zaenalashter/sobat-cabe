@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { isDarkNow, setTheme, useTheme } from './lib/theme';
-import type { Source, Task } from './lib/types';
+import type { Planting, Source, Task } from './lib/types';
 import { CAT } from './lib/schedule';
 import type { Block } from './data/guide';
 import { fmtShort, relative } from './lib/date';
+import { actions, useStore } from './lib/store';
+import { buildICS, downloadICS } from './lib/ics';
+import { dismissToast, toast, useToast } from './lib/toast';
 
 const SRC: Record<Source, { label: string; cls: string }> = {
   SOP: { label: 'SOP ASLI', cls: 'b-sop' },
@@ -42,8 +45,8 @@ export const Icon = ({ n }: { n: keyof typeof ICONS }) => (
 );
 
 export function TaskCard({
-  task, done, onToggle, planting, today
-}: { task: Task; done: boolean; onToggle: () => void; planting?: string; today: string }) {
+  task, done, onToggle, planting, today, showDate = true
+}: { task: Task; done: boolean; onToggle: () => void; planting?: string; today: string; showDate?: boolean }) {
   const [open, setOpen] = useState(false);
   const c = CAT[task.cat];
   const overdue = !done && task.date < today;
@@ -55,10 +58,10 @@ export function TaskCard({
         </button>
         <button className="task-main" onClick={() => setOpen(!open)} aria-expanded={open}>
           <div className="task-meta">
-            <span className="chip" style={{ background: c.color }}>{c.label}</span>
+            <span className="chip">{c.label}</span>
             <span>{task.hst < 0 ? `H${task.hst}` : `${task.hst} HST`}</span>
-            <span>· {fmtShort(task.date)}{overdue ? ` (${relative(task.date, today)})` : ''}</span>
-            {overdue && <span className="late-tag">⚠ terlambat</span>}
+            {showDate && <span>· {fmtShort(task.date)}</span>}
+            {overdue && <span className="late-tag">terlambat {relative(task.date, today).replace(' lalu', '')}</span>}
           </div>
           <div className="task-title">{task.title}</div>
           {planting && <div className="task-sub">{planting} · {task.method}</div>}
@@ -105,3 +108,54 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
 }
 
 export const Empty = ({ children }: { children: ReactNode }) => <div className="empty">{children}</div>;
+
+/** Centang tugas + notifikasi "Urungkan" agar tidak khawatir salah tekan. */
+export function toggleTask(pid: string, t: Task, wasDone: boolean, today: string) {
+  actions.toggleDone(pid, t.key, today);
+  if (!wasDone) toast(`Selesai: ${t.title}`, { label: 'Urungkan', run: () => actions.toggleDone(pid, t.key, today) });
+}
+
+export function Toaster() {
+  const t = useToast();
+  if (!t) return null;
+  return (
+    <div className="toast" role="status" key={t.id}>
+      <span>{t.text}</span>
+      {t.action && <button onClick={() => { t.action!.run(); dismissToast(); }}>{t.action.label}</button>}
+    </div>
+  );
+}
+
+export function Section({ title, count, tone, children }: { title: string; count?: number; tone?: 'late'; children: ReactNode }) {
+  return (
+    <section className="group">
+      <h2 className={'sec' + (tone === 'late' ? ' late' : '')}>{title}{count ? <span className={'count' + (tone === 'late' ? '' : ' soft')}>{count}</span> : null}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** Ekspor jadwal ke berkas .ics (Google Calendar / Kalender HP) lengkap dengan alarm. */
+export function CalendarExport({ plantings, name }: { plantings: Planting[]; name: string }) {
+  const s = useStore();
+  const [time, setTime] = useState('06:00');
+  const [eve, setEve] = useState(false);
+  const [pending, setPending] = useState(true);
+  const [msg, setMsg] = useState('');
+  return (
+    <div className="form">
+      <p className="muted small">Unduh berkas kalender (.ics), lalu buka di HP agar semua jadwal masuk Google Calendar atau Kalender. Alarm berbunyi sendiri oleh kalender, tanpa internet.</p>
+      <label>Jam alarm
+        <input type="time" value={time} onChange={(e) => setTime(e.target.value || '06:00')} />
+      </label>
+      <label className="check-row"><input type="checkbox" checked={eve} onChange={(e) => setEve(e.target.checked)} /><span>Tambah alarm pukul 18.00 hari sebelumnya</span></label>
+      <label className="check-row"><input type="checkbox" checked={pending} onChange={(e) => setPending(e.target.checked)} /><span>Hanya tugas yang belum selesai</span></label>
+      <button className="btn primary" disabled={!plantings.length} onClick={() => {
+        const { text, count } = buildICS(plantings, { time, eve, pendingOnly: pending, endHst: s.settings.endHst, done: s.done });
+        downloadICS(text, `sobat-cabe-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'jadwal'}.ics`);
+        setMsg(`${count} jadwal diekspor.`);
+      }}>Unduh jadwal (.ics)</button>
+      {msg && <p className="callout ok">{msg} Impor ulang berkas baru setelah jadwal berubah; acara yang sama akan diperbarui, bukan digandakan.</p>}
+    </div>
+  );
+}

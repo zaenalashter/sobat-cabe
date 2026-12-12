@@ -8,8 +8,9 @@ import Diagnose from './pages/Diagnose';
 import Calculator from './pages/Calculator';
 import SettingsPage from './pages/Settings';
 import Shop from './pages/Shop';
-import { Icon } from './components';
+import { Icon, Toaster } from './components';
 import { useDueNotifications } from './lib/notify';
+import { useAutoSync } from './lib/reminders';
 
 const NAV = [
   { to: '/', label: 'Beranda', icon: 'home', end: true },
@@ -23,6 +24,7 @@ export default function App() {
   const { pathname } = useLocation();
   useEffect(() => window.scrollTo(0, 0), [pathname]);
   useDueNotifications();
+  useAutoSync();
   return (
     <div className="app">
       <main className="main">
@@ -39,6 +41,7 @@ export default function App() {
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
+      <Toaster />
       <nav className="tabbar" aria-label="Navigasi utama">
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={'end' in n} className={({ isActive }) => 'tab' + (isActive ? ' on' : '')}>
