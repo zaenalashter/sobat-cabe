@@ -8,6 +8,7 @@ import Diagnose from './pages/Diagnose';
 import Calculator from './pages/Calculator';
 import SettingsPage from './pages/Settings';
 import Shop from './pages/Shop';
+import Pesticides from './pages/Pesticides';
 import { Icon, Toaster } from './components';
 import { useDueNotifications } from './lib/notify';
 import { useAutoSync } from './lib/reminders';
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/diagnosa" element={<Diagnose />} />
           <Route path="/belanja" element={<Shop />} />
           <Route path="/kalkulator" element={<Calculator />} />
+          <Route path="/obat" element={<Pesticides />} />
           <Route path="/pengaturan" element={<SettingsPage />} />
           <Route path="*" element={<Home />} />
         </Routes>

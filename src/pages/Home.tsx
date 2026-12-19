@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom';
 import { useMemo } from 'react';
 import { useStore } from '../lib/store';
 import { buildSchedule, doneKey, hstNow, stageOf } from '../lib/schedule';
-import { addDays, diffDays, fmt, todayISO } from '../lib/date';
-import { Empty, PageHead, Section, TaskCard, toggleTask } from '../components';
-import type { Task } from '../lib/types';
+import { addDays, diffDays, fmt, fmtShort, relative, todayISO } from '../lib/date';
+import { Code, Empty, PageHead, Section, TaskCard, Tools, toggleTask } from '../components';
+import type { Planting, Task } from '../lib/types';
+import { BERCAK_DAYS } from '../lib/rolling';
 
 interface Item { pid: string; pname: string; t: Task; done: boolean }
 
@@ -82,11 +83,39 @@ export default function Home() {
         })}
       </div>
 
+      <NextSpray rows={rows} today={today} done={s.done} />
+      <Tools />
+
       {late.length > 0 && <Section title="Terlambat" count={late.length} tone="late">{late.map(card)}</Section>}
       {now.length > 0 && <Section title="Hari ini" count={pending}>{now.map(card)}</Section>}
       {tomorrow.length > 0 && <Section title="Besok" count={tomorrow.length}>{tomorrow.map(card)}</Section>}
       {week.length > 0 && <Section title="Minggu ini" count={week.length}>{week.map(card)}</Section>}
       {!late.length && !now.length && !tomorrow.length && !week.length && <Empty>Tidak ada jadwal dalam 7 hari ke depan.</Empty>}
     </>
+  );
+}
+
+/** Kartu ringkas: isi tangki spray berikutnya menurut program rolling. */
+function NextSpray({ rows, today, done }: { rows: { p: Planting; tasks: Task[] }[]; today: string; done: Record<string, string> }) {
+  const cand = rows
+    .map(({ p, tasks }) => ({ p, t: tasks.find((t) => t.rot && t.cat === 'spray' && t.date >= today && !done[doneKey(p.id, t.key)]) }))
+    .filter((x): x is { p: Planting; t: Task } => !!x.t)
+    .sort((a, b) => a.t.date.localeCompare(b.t.date))[0];
+  const bercak = rows.find(({ p }) => p.bercakFrom && addDays(p.bercakFrom, BERCAK_DAYS) >= today);
+  if (!cand && !bercak) return null;
+  return (
+    <Link to="/obat" className="next-spray">
+      <div className="ns-head">
+        <span className="lab">Spray berikutnya{rows.length > 1 && cand ? ` · ${cand.p.name}` : ''}</span>
+        {cand && <span className="muted small">{cand.t.date === today ? 'Hari ini' : relative(cand.t.date, today)} · {fmtShort(cand.t.date)}</span>}
+      </div>
+      {cand && (
+        <>
+          <div className="codes">{[cand.t.rot!.ins, cand.t.rot!.sys, cand.t.rot!.con].filter(Boolean).map((c) => <Code key={c} c={c!} />)}</div>
+          <div className="ns-items">{(cand.t.items.find((i) => i.startsWith('Per 16 L')) ?? cand.t.items[0]).replace(/^Per 16 L air: /, '')}</div>
+        </>
+      )}
+      {bercak && <div className="ns-alert">Mode bercak daun aktif di {bercak.p.name}: nutrisi daun dihentikan sementara</div>}
+    </Link>
   );
 }

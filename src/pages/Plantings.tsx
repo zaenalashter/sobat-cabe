@@ -5,6 +5,7 @@ import { hstNow, stageOf } from '../lib/schedule';
 import { addDays, fmt, todayISO } from '../lib/date';
 import { Empty, PageHead } from '../components';
 import type { Planting, Variety } from '../lib/types';
+import type { Season } from '../lib/rolling';
 
 export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
   initial?: Partial<Planting>; onSubmit: (p: Omit<Planting, 'id' | 'createdAt'>) => void; onCancel?: () => void; submitLabel: string;
@@ -18,6 +19,8 @@ export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
   const [saran, setSaran] = useState(initial?.includeSaran ?? true);
   const [tanks, setTanks] = useState(initial?.sprayTanks ? String(initial.sprayTanks) : '');
   const [capital, setCapital] = useState(initial?.capital ? String(initial.capital) : '');
+  const [rolling, setRolling] = useState(initial?.rolling !== false);
+  const [season, setSeason] = useState<Season>(initial?.season ?? 'auto');
   const today = todayISO();
   const sh = parseInt(shift) || 0;
 
@@ -27,7 +30,8 @@ export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
       onSubmit({
         name: name.trim() || 'Lahan baru', variety, plantDate, plants: Math.max(1, parseInt(plants) || 1), holes,
         shift: sh, includeSaran: saran, capital: capital ? Number(capital) : undefined,
-        sprayTanks: tanks ? Math.max(1, parseInt(tanks)) : undefined
+        sprayTanks: tanks ? Math.max(1, parseInt(tanks)) : undefined,
+        rolling, season, bercakFrom: initial?.bercakFrom
       });
     }}>
       <label>Nama lahan / bedengan
@@ -61,7 +65,20 @@ export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
       </div>
 
       <details className="adv">
-        <summary>Pengaturan lanjutan <span className="muted small">(lubang susulan, geser jadwal, modal)</span></summary>
+        <summary>Pengaturan lanjutan <span className="muted small">(rolling obat, musim, lubang susulan, modal)</span></summary>
+        <label className="check-row">
+          <input type="checkbox" checked={rolling} onChange={(e) => setRolling(e.target.checked)} />
+          <span>Program rolling obat (ganti kode IRAC/FRAC tiap 2 spray)<small>Disarankan. Matikan untuk memakai teks SOP asli saja.</small></span>
+        </label>
+        <div className="lab-sm">Musim (menentukan fungisida spray)</div>
+        <div className="seg small-seg" role="radiogroup" aria-label="Musim">
+          {(['auto', 'hujan', 'kemarau'] as Season[]).map((v) => (
+            <button type="button" key={v} className={season === v ? 'on' : ''} onClick={() => setSeason(v)}>
+              {{ auto: 'Otomatis', hujan: 'Hujan', kemarau: 'Kemarau' }[v]}
+            </button>
+          ))}
+        </div>
+        <small className="muted small block">Otomatis: November–April dianggap musim hujan.</small>
         <div className="seg" role="radiogroup" aria-label="Lubang susulan">
           {([1, 2] as const).map((h) => (
             <button type="button" key={h} className={holes === h ? 'on' : ''} onClick={() => setHoles(h)}>{h} lubang susulan</button>

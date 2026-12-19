@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useState } from 'react';
 import { GUIDE } from '../data/guide';
-import { Blocks, Badge, PageHead } from '../components';
+import { Blocks, Badge, PageHead, Tools } from '../components';
 
 function plain(s: (typeof GUIDE)[number]) {
   return (s.title + ' ' + s.summary + ' ' + JSON.stringify(s.blocks)).toLowerCase();
@@ -32,10 +32,7 @@ export default function Guide() {
     <>
       <PageHead kicker="Referensi" title="Panduan Mas Udin" />
       <input className="search" type="search" placeholder="Cari: mankozeb, thrips, pH…" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="two">
-        <Link to="/diagnosa" className="plot diag"><div className="plot-top"><b>Diagnosa gejala</b></div><div className="muted small">Gejala → penyebab → tindakan</div></Link>
-        <Link to="/kalkulator" className="plot diag"><div className="plot-top"><b>Kalkulator</b></div><div className="muted small">Kebutuhan larutan & pupuk</div></Link>
-      </div>
+      <Tools />
       <div className="legend">
         <span><Badge s="SOP" /> dari SOP/wawancara</span>
         <span><Badge s="SARAN" /> saran tambahan</span>

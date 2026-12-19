@@ -1,6 +1,7 @@
 import type { Category, Planting, Source, Task } from './types';
 import { addDays, diffDays, todayISO } from './date';
 import { baseFert, drench, nf, npkKg, portion } from './calc';
+import { BERCAK_DAYS, CONTACT_ROT, SYS_ROT, rollingOn, sprayPlan, type SprayPlan } from './rolling';
 
 export const CAT: Record<Category, { label: string; color: string }> = {
   persiapan: { label: 'Persiapan', color: '#6b4a34' },
@@ -113,7 +114,7 @@ export function buildSchedule(p: Planting, endHst = 180): Task[] {
         i === 3 ? 'Tanaman sudah tua / tekanan penyakit tinggi: boleh Cabrio Top sesuai label' : 'Hanya di lubang tanam, bukan seluruh bedengan',
         'APD: masker, sarung tangan, lengan panjang. Jangan simpan sisa larutan'
       ],
-      note: 'Jeda ≥ 7 hari dari kocor agen hayati.', sources: S('SOP')
+      note: 'Jeda ≥ 7 hari dari kocor agen hayati.', sources: S('SOP'), rot: { con: 'FRAC M03' }
     });
   });
   // Pemulihan hayati (opsional)
@@ -126,24 +127,61 @@ export function buildSchedule(p: Planting, endHst = 180): Task[] {
   );
 
   // ---- Spray vegetatif 15 → 45 tiap 4 hari ----
-  for (let d = 15; d < 45; d += 4)
+  const roll = rollingOn(p);
+  const season = p.season ?? 'auto';
+  const fungLines = (pl: SprayPlan) => [
+    ...(pl.con ? [`Fungisida kontak (${pl.con.code}): ${pl.con.tank}`] : []),
+    ...(pl.sys ? [`Fungisida sistemik (${pl.sys.code}): ${pl.sys.tank}`] : [])
+  ];
+  const rotOf = (pl: SprayPlan) => ({ ins: pl.ins.code, con: pl.con?.code, sys: pl.sys?.code });
+  for (let d = 15; d < 45; d += 4) {
+    if (!roll) {
+      add(d, {
+        key: `spv${d}`, cat: 'spray', title: 'Spray vegetatif', method: 'Spray pagi (06–09)',
+        items: ['Per 16 L air: abamektin 10–20 ml + asam amino 50 ml', 'Sasar bawah daun & pucuk (thrips/tungau)'],
+        note: 'Ganti bahan aktif insektisida secara bergilir agar hama tidak kebal.', sources: S('SOP')
+      });
+      continue;
+    }
+    const pl = sprayPlan(d, addDays(p.plantDate, Math.max(1, d + p.shift)), season);
     add(d, {
-      key: `spv${d}`, cat: 'spray', title: 'Spray vegetatif', method: 'Spray pagi (06–09)',
-      items: ['Per 16 L air: abamektin 10–20 ml + asam amino 50 ml', 'Sasar bawah daun & pucuk (thrips/tungau)'],
-      note: 'Ganti bahan aktif insektisida secara bergilir agar hama tidak kebal.', sources: S('SOP')
+      key: `spv${d}`, cat: 'spray', title: `Spray vegetatif · ${pl.ins.title}`, method: 'Spray pagi (06–09)',
+      items: [
+        `Per 16 L air: ${pl.ins.tank} + asam amino 50 ml`,
+        ...fungLines(pl),
+        'Sasar bawah daun & pucuk (thrips/tungau)'
+      ],
+      note: `Rolling ${pl.ins.code}: ${pl.ins.why}${pl.con ? ' Musim hujan: tambah fungisida kontak tiap 8 hari.' : ''}`,
+      sources: S('SOP', 'SARAN'), rot: rotOf(pl)
     });
+  }
 
   // ---- Spray generatif 45 → akhir, Cal-Ha & Vitaron bergantian ±2 minggu ----
   for (let d = 45; d <= endHst; d += 4) {
     const cal = Math.floor((d - 45) / 14) % 2 === 0;
+    if (!roll) {
+      add(d, {
+        key: `spg${d}`, cat: 'spray', title: `Spray generatif · ${cal ? 'Cal-Ha' : 'Vitaron SL'}`, method: 'Spray pagi (06–09)',
+        items: [
+          'Per 16 L air: Kalinet 100 ml + insektisida 20 ml',
+          cal ? '+ Cal-Ha 2 sdm' : '+ Vitaron SL 25 ml',
+          'Cal-Ha & Vitaron SL bergantian (rolling), masing-masing ±2 minggu'
+        ],
+        note: 'Jangan campur Cal-Ha dengan Mordenfol. Uji campuran dulu di gelas bening.', sources: S('SOP')
+      });
+      continue;
+    }
+    const pl = sprayPlan(d, addDays(p.plantDate, Math.max(1, d + p.shift)), season);
     add(d, {
-      key: `spg${d}`, cat: 'spray', title: `Spray generatif · ${cal ? 'Cal-Ha' : 'Vitaron SL'}`, method: 'Spray pagi (06–09)',
+      key: `spg${d}`, cat: 'spray', title: `Spray generatif · ${cal ? 'Cal-Ha' : 'Vitaron SL'} · ${pl.ins.title}`, method: 'Spray pagi (06–09)',
       items: [
-        'Per 16 L air: Kalinet 100 ml + insektisida 20 ml',
+        `Per 16 L air: Kalinet 100 ml + ${pl.ins.tank}`,
         cal ? '+ Cal-Ha 2 sdm' : '+ Vitaron SL 25 ml',
-        'Cal-Ha & Vitaron SL bergantian (rolling), masing-masing ±2 minggu'
+        ...fungLines(pl),
+        ...(d >= 95 ? ['Masa panen: semprot sesudah petik, cek interval aman panen (PHI) di label'] : [])
       ],
-      note: 'Jangan campur Cal-Ha dengan Mordenfol. Uji campuran dulu di gelas bening.', sources: S('SOP')
+      note: `Rolling ${pl.ins.code}: ${pl.ins.why}${cal && pl.con ? ' Cal-Ha + fungisida: uji di gelas bening; bila menggumpal, semprot fungisida terpisah keesokan hari.' : ' Jangan campur Cal-Ha dengan Mordenfol.'}`,
+      sources: S('SOP', 'SARAN'), rot: rotOf(pl)
     });
   }
   add(85, {
@@ -161,7 +199,65 @@ export function buildSchedule(p: Planting, endHst = 180): Task[] {
     note: 'Dataran rendah ±85–90 HST; di 920 mdpl lebih lambat.', sources: S('920', 'SOP')
   });
 
+  if (p.bercakFrom) applyBercak(p, out);
+
   return out.sort((a, b) => a.hst - b.hst || a.key.localeCompare(b.key));
+}
+
+/**
+ * Mode darurat bercak daun (arahan Mas Udin: "atasi bercak daun, stop nutrisi"):
+ * spray rutin dalam 12 hari diganti 3 spray fungisida tanpa nutrisi daun, ditambah sanitasi & evaluasi.
+ */
+function applyBercak(p: Planting, out: Task[]) {
+  const from = p.bercakFrom!;
+  const end = addDays(from, BERCAK_DAYS - 1);
+  for (let i = out.length - 1; i >= 0; i--) {
+    const t = out[i];
+    if (t.cat === 'spray' && t.date >= from && t.date <= end) out.splice(i, 1);
+  }
+  const ins = sprayPlan(Math.max(15, diffDays(from, p.plantDate)), from, p.season ?? 'auto').ins;
+  const put = (offset: number, d: Omit<Task, 'hst' | 'date' | 'baseHst'>) => {
+    const date = addDays(from, offset);
+    const hst = diffDays(date, p.plantDate);
+    out.push({ ...d, key: `bercak-${from}-${d.key}`, baseHst: hst, hst, date });
+  };
+  const S = (...s: Source[]) => s;
+  const stop = 'TANPA nutrisi daun: Kalinet, Cal-Ha, Vitaron SL, asam amino, Mordenfol ditunda dulu';
+  put(0, {
+    key: 'sanitasi', cat: 'perawatan', title: 'Sanitasi bercak daun', method: 'Perawatan',
+    items: [
+      'Petik daun bergejala berat, kumpulkan dalam karung, bawa keluar lahan (jangan ditumpuk di bedengan)',
+      'Pangkas daun bawah yang menyentuh tanah agar sirkulasi udara lancar',
+      'Tunda pupuk tinggi nitrogen sampai bercak berhenti',
+      'Cek jenis bercak: bulat abu bertepi coklat (jamur Cercospora) atau kecil berminyak bertepi kuning (bakteri → pakai tembaga)'
+    ],
+    note: 'Arahan Mas Udin: saat bercak daun muncul, stop nutrisi dan kendalikan dengan fungisida.', sources: S('SOP', 'SARAN')
+  });
+  put(0, {
+    key: 's1', cat: 'spray', title: 'Spray pengendalian bercak 1/3', method: 'Spray pagi setelah embun kering',
+    items: [stop, `Per 16 L air: ${SYS_ROT[0].tank} (${SYS_ROT[0].code}) + ${CONTACT_ROT[0].tank} (${CONTACT_ROT[0].code})`, `Insektisida hanya bila ada thrips/kutu: ${ins.tank} (${ins.code})`, 'Semprot merata sampai bawah daun'],
+    note: 'Sistemik menghentikan infeksi yang sudah masuk, kontak melindungi daun baru.', sources: S('SARAN'),
+    rot: { sys: SYS_ROT[0].code, con: CONTACT_ROT[0].code }
+  });
+  put(4, {
+    key: 's2', cat: 'spray', title: 'Spray pengendalian bercak 2/3', method: 'Spray pagi setelah embun kering',
+    items: [stop, `Per 16 L air: ${SYS_ROT[1].tank} (${SYS_ROT[1].code}) + ${CONTACT_ROT[1].tank} (${CONTACT_ROT[1].code})`, 'Kode sistemik berbeda dari spray 1 agar jamur tidak kebal'],
+    sources: S('SARAN'), rot: { sys: SYS_ROT[1].code, con: CONTACT_ROT[1].code }
+  });
+  put(8, {
+    key: 's3', cat: 'spray', title: 'Spray pengendalian bercak 3/3', method: 'Spray pagi setelah embun kering',
+    items: [stop, `Per 16 L air: ${CONTACT_ROT[0].tank} (${CONTACT_ROT[0].code}) saja`, 'Amati: apakah masih muncul bercak baru di daun muda?'],
+    sources: S('SARAN'), rot: { con: CONTACT_ROT[0].code }
+  });
+  put(BERCAK_DAYS, {
+    key: 'evaluasi', cat: 'perawatan', title: 'Evaluasi bercak & lanjutkan nutrisi', method: 'Pengamatan',
+    items: [
+      'Tidak ada bercak baru: kembali ke jadwal spray normal, mulai dengan Vitaron SL / asam amino untuk pemulihan',
+      'Masih menyebar: ulangi satu putaran, pertimbangkan kode lain (FRAC 7+3) atau tembaga bila bakteri',
+      'Matikan "mode bercak" di halaman Obat & rolling bila sudah selesai'
+    ],
+    sources: S('SARAN')
+  });
 }
 
 export const doneKey = (pid: string, key: string) => `${pid}:${key}`;

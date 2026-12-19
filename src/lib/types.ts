@@ -11,6 +11,9 @@ export interface Planting {
   includeSaran: boolean; // sertakan tugas opsional "SARAN SAYA"
   capital?: number; // modal (Rp)
   sprayTanks?: number; // tangki 16 L per aplikasi spray (perkiraan, untuk daftar belanja)
+  rolling?: boolean; // program rolling obat (default aktif)
+  season?: 'auto' | 'hujan' | 'kemarau'; // menentukan program fungisida
+  bercakFrom?: string; // YYYY-MM-DD mode darurat bercak daun diaktifkan
   createdAt: string;
 }
 
@@ -37,6 +40,7 @@ export interface Task {
   note?: string;
   sources: Source[];
   optional?: boolean;
+  rot?: { ins?: string; con?: string; sys?: string }; // kode IRAC/FRAC putaran ini
 }
 
 export interface WaSettings {

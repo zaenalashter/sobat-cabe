@@ -1,3 +1,4 @@
+import type { Target } from './actives';
 export type Block =
   | { t: 'p'; text: string }
   | { t: 'ul'; items: string[] }
@@ -159,7 +160,7 @@ export const GUIDE: Section[] = [
       { t: 'ul', items: [
         'Interval baku 4 hari sekali, pagi 06.00–09.00 atau sore 16.00–18.00.',
         'Sasar bawah daun & pucuk sampai basah merata, tidak menetes berlebihan.',
-        'Bergantian bahan aktif insektisida (abamektin → piridaben → lainnya).',
+        'Rolling kode insektisida: IRAC 6 abamektin → 12A diafentiuron → 5 spinetoram → 13 klorfenapir, masing-masing 2 spray (lihat menu Obat & rolling).',
         'Habis sembuh dari serangan: tambah Vitaron SL 1–2 ml/L.'
       ] }
     ]
@@ -204,20 +205,22 @@ export const GUIDE: Section[] = [
   {
     id: 'hama', title: 'Hama, penyakit & thrips', icon: '🐛', summary: 'Bahan aktif & urutan kerja',
     blocks: [
-      { t: 'table', head: ['Masalah', 'Bahan aktif', 'Contoh produk'], rows: [
-        ['Antraknosa / patek', 'Difenokonazol, azoksistrobin (atau metalaksil + kalsium sebagai pemulihan)', 'Score, Amistar Top'],
-        ['Busuk batang / Phytophthora', 'Propamokarb, fosetil-Al', 'Previcur N, Alliette'],
-        ['Embun bulu', 'Metalaksil + mankozeb', 'Ridomil Gold MZ'],
-        ['Kutu kebul (vektor virus)', 'Imidakloprid, tiametoksam', 'Confidor, Actara'],
-        ['Thrips / tungau', 'Abamektin, piridaben, propargit', 'Demolish, Omite'],
-        ['Ulat buah', 'Emamektin benzoat', 'Proclaim'],
-        ['Lalat buah', 'Metil eugenol (perangkap) + spinosad', 'Petrogenol']
+      { t: 'table', head: ['Masalah', 'Bahan aktif (kode)', 'Contoh produk'], rows: [
+        ['Bercak daun Cercospora', 'Difenokonazol (3) + mankozeb (M03) / klorotalonil (M05)', 'Score, Dithane, Daconil'],
+        ['Bercak bakteri', 'Tembaga hidroksida (M01), streptomisin (25)', 'Kocide, Agrept'],
+        ['Antraknosa / patek', 'Propineb (M03), difenokonazol (3), piraklostrobin + metiram (11+M03); terapi metalaksil + kalsium', 'Antracol, Score, Cabrio Top, Ridomil Gold'],
+        ['Busuk batang / Phytophthora', 'Metalaksil (4), dimetomorf (40), propamokarb (28), fosetil-Al (P07)', 'Ridomil Gold, Acrobat, Previcur N, Alliette'],
+        ['Kutu kebul (vektor virus)', 'Diafentiuron (12A), pimetrozin (9B), imidakloprid/tiametoksam (4A)', 'Pegasus, Plenum, Confidor, Actara'],
+        ['Thrips', 'Abamektin (6), spinetoram (5), klorfenapir (13), diafentiuron (12A)', 'Agrimec, Endure, Rampage, Pegasus'],
+        ['Tungau', 'Abamektin (6), piridaben (21A), propargit (12C), spiromesifen (23)', 'Demolish, Samite, Omite, Oberon'],
+        ['Ulat buah', 'Emamektin (6), klorantraniliprol (28), Bt (11A)', 'Proclaim, Prevathon, Dipel'],
+        ['Lalat buah', 'Metil eugenol (perangkap) + spinosad (5) umpan', 'Petrogenol, Tracer']
       ] },
       { t: 'note', tone: 'warn', text: 'Fungisida sistemik lebih menekan mikroba bermanfaat daripada mankozeb. Pakai hanya saat ada serangan, semprot ke daun/buah, bukan kocor rutin, dan jangan satu tangki dengan agen hayati.' },
       { t: 'ol', items: [
         'Kuatkan dulu: spray Kalinet 100 ml/16 L tiap 3 hari.',
         'Serang: abamektin 20 ml/16 L disemprot terpisah, pagi hari.',
-        'Ganti bahan aktif (abamektin → imidakloprid → diafentiuron/piridaben).',
+        'Ganti KODE bahan aktif (IRAC 6 → 12A → 5 → 13). Imidakloprid (4A) hanya untuk kutu kebul; thrips banyak yang sudah kebal.',
         'Pulihkan: Vitaron SL 1–2 ml/L.',
         'Interval 4 hari saat parah; 6–7 hari setelah terkendali.'
       ] }
@@ -276,11 +279,17 @@ export const GUIDE: Section[] = [
   }
 ];
 
-export const TROUBLE: { symptom: string; cause: string; action: string }[] = [
-  { symptom: 'Layu mendadak, pangkal batang busuk', cause: 'Jamur tanah (Phytophthora/Fusarium), kandang mentah, genangan', action: 'Cabut & buang tanaman; kocor mankozeb di lubang sekitar; perbaiki drainase' },
-  { symptom: 'Bercak cekung pada buah', cause: 'Antraknosa/patek (lembap)', action: 'Buang buah sakit; fungisida spray; kalsium; cek pH' },
-  { symptom: 'Daun keriting ke atas, keperakan', cause: 'Thrips/tungau', action: 'Prosedur thrips: Kalinet 3 harian → abamektin terpisah → ganti bahan aktif → Vitaron SL' },
-  { symptom: 'Daun menguning & keriting, kerdil', cause: 'Virus kuning (vektor kutu kebul)', action: 'Kendalikan kutu kebul; Vitaron SL + Ambition/Premino; cabut yang parah' },
+export const TROUBLE: { symptom: string; cause: string; action: string; targets?: Target[] }[] = [
+  { symptom: 'Bercak bulat abu-abu bertepi coklat di daun', cause: 'Bercak daun Cercospora (lembap, musim hujan)', action: 'Stop nutrisi daun sementara; buang daun sakit; spray sistemik + kontak (difenokonazol + mankozeb), ganti kode di spray berikutnya. Aktifkan "mode bercak" di Obat & rolling.', targets: ['bercak'] },
+  { symptom: 'Bercak kecil berminyak bertepi kuning, daun rontok', cause: 'Bercak bakteri (Xanthomonas)', action: 'Fungisida biasa tidak mempan: pakai tembaga hidroksida; streptomisin maks. 2× per musim; kurangi percikan air', targets: ['bakteri'] },
+  { symptom: 'Layu mendadak, pangkal batang busuk', cause: 'Jamur tanah (Phytophthora/Fusarium), kandang mentah, genangan', action: 'Cabut & buang tanaman; kocor mankozeb di lubang sekitar; perbaiki drainase', targets: ['phyto', 'layu'] },
+  { symptom: 'Bercak cekung pada buah', cause: 'Antraknosa/patek (lembap)', action: 'Buang buah sakit; fungisida spray; kalsium; cek pH. Terapi Mas Udin: 1 sdm metalaksil + 6 sdm kalsium / 20 L, kocor 2×', targets: ['antraknosa'] },
+  { symptom: 'Daun keriting ke atas, keperakan', cause: 'Thrips', action: 'Prosedur thrips: Kalinet 3 harian → abamektin terpisah → ganti kode (12A → 5 → 13) → Vitaron SL', targets: ['thrips'] },
+  { symptom: 'Daun keriting ke bawah, kaku, mengkilap', cause: 'Tungau', action: 'Akarisida berbeda kode: abamektin (6), diafentiuron (12A), piridaben (21A), propargit (12C); hindari piretroid', targets: ['tungau'] },
+  { symptom: 'Daun menguning & keriting, kerdil', cause: 'Virus kuning (vektor kutu kebul)', action: 'Kendalikan kutu kebul (diafentiuron, pimetrozin, neonikotinoid); Vitaron SL + Ambition/Premino; cabut yang parah', targets: ['kutu'] },
+  { symptom: 'Buah berlubang, ada kotoran ulat', cause: 'Ulat buah / grayak', action: 'Bt (sore hari), emamektin, klorantraniliprol; petik & musnahkan buah berlubang', targets: ['ulat'] },
+  { symptom: 'Buah busuk berair, berbelatung', cause: 'Lalat buah', action: 'Perangkap metil eugenol sejak bunga pertama; kubur buah busuk; umpan protein + spinosad', targets: ['lalat'] },
+  { symptom: 'Lapisan putih seperti tepung di bawah daun', cause: 'Embun tepung', action: 'Belerang (bukan saat terik) atau difenokonazol; rotasi kode', targets: ['tepung'] },
   { symptom: 'Bunga & buah muda rontok', cause: 'Stres, kurang Ca/B, cuaca ekstrem', action: 'Cal-Ha + Kalinet; Vitaron SL; jaga penyiraman' },
   { symptom: 'Ujung buah menghitam', cause: 'Kekurangan kalsium', action: 'Cal-Ha spray/kocor' },
   { symptom: 'Daun terbakar mendadak (coklat-hitam)', cause: 'Fitotoksik: dosis terlalu pekat / campuran salah / cuaca terik', action: 'Berhenti semprot 2–3 hari, siram bersih, beri asam amino saat pulih; tinjau campuran & dosis' },

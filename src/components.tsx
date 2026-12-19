@@ -8,12 +8,16 @@ import { fmtShort, relative } from './lib/date';
 import { actions, useStore } from './lib/store';
 import { buildICS, downloadICS } from './lib/ics';
 import { dismissToast, toast, useToast } from './lib/toast';
+import { codeTone } from './data/actives';
 
 const SRC: Record<Source, { label: string; cls: string }> = {
   SOP: { label: 'SOP ASLI', cls: 'b-sop' },
   SARAN: { label: 'SARAN', cls: 'b-saran' },
   '920': { label: '920 MDPL', cls: 'b-920' }
 };
+
+/** Lencana kode cara kerja (IRAC/FRAC); warna sama = keluarga sama. */
+export const Code = ({ c }: { c: string }) => <span className={'code ' + codeTone(c)}>{c}</span>;
 
 export const Badge = ({ s }: { s: Source }) => <span className={'badge ' + SRC[s].cls}>{SRC[s].label}</span>;
 
@@ -38,7 +42,12 @@ const ICONS: Record<string, string> = {
   sprout: 'M12 21v-8m0 0c0-4 3-6 7-6 0 4-3 6-7 6zm0 2c0-3-2.5-5-6-5 0 3 2.5 5 6 5z',
   cart: 'M3 4h2l2.4 11h10.2L20 8H6.5M9 20h.01M17 20h.01',
   book: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM8 7h8',
-  sliders: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4'
+  sliders: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4',
+  flask: 'M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9',
+  stetho: 'M11 3a7 7 0 1 0 4.9 12l4.6 4.6M8 10h6M11 7v6',
+  calc: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
+  alert: 'M12 4 2.8 19.5h18.4zM12 10v4M12 17h.01',
+  chev: 'M9 6l6 6-6 6'
 };
 export const Icon = ({ n }: { n: keyof typeof ICONS }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={ICONS[n]} /></svg>
@@ -64,6 +73,11 @@ export function TaskCard({
             {overdue && <span className="late-tag">terlambat {relative(task.date, today).replace(' lalu', '')}</span>}
           </div>
           <div className="task-title">{task.title}</div>
+          {task.rot && (
+            <div className="codes">
+              {[task.rot.ins, task.rot.sys, task.rot.con].filter(Boolean).map((c) => <Code key={c} c={c!} />)}
+            </div>
+          )}
           {planting && <div className="task-sub">{planting} · {task.method}</div>}
           {!planting && <div className="task-sub">{task.method}</div>}
         </button>
@@ -72,7 +86,10 @@ export function TaskCard({
         <div className="task-body">
           <ul>{task.items.map((i, k) => <li key={k}>{i}</li>)}</ul>
           {task.note && <p className="task-note">{task.note}</p>}
-          <div className="badges">{task.sources.map((s) => <Badge key={s} s={s} />)}</div>
+          <div className="badges">
+            {task.sources.map((s) => <Badge key={s} s={s} />)}
+            {task.rot && <Link to="/obat" className="link more">Obat & rolling ›</Link>}
+          </div>
         </div>
       )}
     </article>
@@ -107,7 +124,28 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
   );
 }
 
-export const Empty = ({ children }: { children: ReactNode }) => <div className="empty">{children}</div>;
+const TOOLS: { to: string; icon: keyof typeof ICONS; title: string; sub: string }[] = [
+  { to: '/obat', icon: 'flask', title: 'Obat & rolling', sub: 'Bahan aktif & rotasi' },
+  { to: '/diagnosa', icon: 'stetho', title: 'Diagnosa', sub: 'Gejala → tindakan' },
+  { to: '/obat?tab=bercak', icon: 'alert', title: 'Bercak daun', sub: 'Stop nutrisi, fungisida' },
+  { to: '/kalkulator', icon: 'calc', title: 'Kalkulator', sub: 'Larutan & pupuk' }
+];
+
+/** Kisi pintasan alat bantu. */
+export function Tools() {
+  return (
+    <nav className="tools" aria-label="Alat bantu">
+      {TOOLS.map((t) => (
+        <Link key={t.title} to={t.to} className="tool">
+          <span className="tool-i"><Icon n={t.icon} /></span>
+          <span><b>{t.title}</b><small>{t.sub}</small></span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export const Empty =({ children }: { children: ReactNode }) => <div className="empty">{children}</div>;
 
 /** Centang tugas + notifikasi "Urungkan" agar tidak khawatir salah tekan. */
 export function toggleTask(pid: string, t: Task, wasDone: boolean, today: string) {
