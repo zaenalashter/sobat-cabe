@@ -138,7 +138,7 @@ export function Section({ title, count, tone, children }: { title: string; count
 /** Ekspor jadwal ke berkas .ics (Google Calendar / Kalender HP) lengkap dengan alarm. */
 export function CalendarExport({ plantings, name }: { plantings: Planting[]; name: string }) {
   const s = useStore();
-  const [time, setTime] = useState('06:00');
+  const [time, setTime] = useState('04:00');
   const [eve, setEve] = useState(false);
   const [pending, setPending] = useState(true);
   const [msg, setMsg] = useState('');
@@ -146,7 +146,7 @@ export function CalendarExport({ plantings, name }: { plantings: Planting[]; nam
     <div className="form">
       <p className="muted small">Unduh berkas kalender (.ics), lalu buka di HP agar semua jadwal masuk Google Calendar atau Kalender. Alarm berbunyi sendiri oleh kalender, tanpa internet.</p>
       <label>Jam alarm
-        <input type="time" value={time} onChange={(e) => setTime(e.target.value || '06:00')} />
+        <input type="time" value={time} onChange={(e) => setTime(e.target.value || '04:00')} />
       </label>
       <label className="check-row"><input type="checkbox" checked={eve} onChange={(e) => setEve(e.target.checked)} /><span>Tambah alarm pukul 18.00 hari sebelumnya</span></label>
       <label className="check-row"><input type="checkbox" checked={pending} onChange={(e) => setPending(e.target.checked)} /><span>Hanya tugas yang belum selesai</span></label>

@@ -22,7 +22,9 @@ const NAV = [
 
 export default function App() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0); // tanpa return: Chrome baru mengembalikan Promise, yang akan dianggap fungsi pembersih oleh React
+  }, [pathname]);
   useDueNotifications();
   useAutoSync();
   return (

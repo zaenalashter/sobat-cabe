@@ -248,7 +248,7 @@ export default async function handler(req: Req, res: Res) {
       return res.status(200).json({ ok: true });
     }
     if (action === 'test') {
-      await sendWA(str(b.phone, 30), '✅ *Sobat Cabe*\nPengingat WhatsApp berhasil tersambung. Tugas harian akan dikirim tiap pagi sekitar pukul 06.00 WIB.');
+      await sendWA(str(b.phone, 30), '✅ *Sobat Cabe*\nPengingat WhatsApp berhasil tersambung. Tugas harian akan dikirim tiap pagi sekitar pukul 04.00 WIB.');
       return res.status(200).json({ ok: true });
     }
     if (action === 'pushtest') {

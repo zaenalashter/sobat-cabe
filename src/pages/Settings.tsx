@@ -50,7 +50,7 @@ export default function SettingsPage() {
       <h2 className="sec">Pengingat di luar aplikasi</h2>
       <section className="card form">
         <h3 className="sub">1 · Sambungkan ke server</h3>
-        <p className="muted small">Server mengirim pengingat tiap pagi (±06.00 WIB) walau aplikasi tertutup. Aplikasi menyinkronkan jadwal dan centang tugas secara otomatis.</p>
+        <p className="muted small">Server mengirim pengingat tiap pagi (±04.00 WIB) walau aplikasi tertutup. Aplikasi menyinkronkan jadwal dan centang tugas secara otomatis.</p>
         <label>Kode rahasia
           <input type="password" value={w.secret} onChange={(e) => actions.patchWa({ secret: e.target.value })} placeholder="APP_SECRET dari pengaturan Vercel" autoComplete="off" />
           <small>Sama dengan <code>APP_SECRET</code> di environment Vercel. Mencegah orang lain memakai server pengingat Anda.</small>

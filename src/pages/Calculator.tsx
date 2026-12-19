@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { PageHead } from '../components';
 import { SDM_GRAM, baseFert, drench, nf, npkKg, portion } from '../lib/calc';
 import { useStore } from '../lib/store';
@@ -62,7 +62,7 @@ function Calc({ title, rows, note }: { title: string; rows: string[][]; note?: s
   return (
     <section className="card">
       <h2 className="sec first">{title}</h2>
-      <dl className="dl">{rows.map(([a, b]) => <><dt key={a}>{a}</dt><dd key={a + 'd'}>{b}</dd></>)}</dl>
+      <dl className="dl">{rows.map(([a, b]) => <Fragment key={a}><dt>{a}</dt><dd>{b}</dd></Fragment>)}</dl>
       {note && <p className="muted small">{note}</p>}
     </section>
   );
