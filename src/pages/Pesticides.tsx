@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ACTIVES, TARGETS, byId, type Active, type Kind, type Target } from '../data/actives';
-import { BERCAK_DAYS, BUSUK_DAYS, CONTACT_ROT, INS_ROT, MIX_ORDER, RULES, SEASON_LABEL, SYS_ROT, isWet, rollingOn, type Season, type Slot } from '../lib/rolling';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { ACTIVES, TARGETS, brandNames, byId, type Active, type Kind, type Target } from '../data/actives';
+import { BERCAK_DAYS, CONTACT_ROT, INS_ROT, MIX_ORDER, RULES, SEASON_LABEL, SYS_ROT, isWet, rollingOn, type Season, type Slot } from '../lib/rolling';
 import { actions, useStore } from '../lib/store';
 import { buildSchedule, doneKey } from '../lib/schedule';
 import { addDays, fmt, relative, todayISO } from '../lib/date';
@@ -9,32 +9,26 @@ import { Code, Empty, PageHead } from '../components';
 import { toast } from '../lib/toast';
 import type { Planting } from '../lib/types';
 
-type Tab = 'rolling' | 'bahan' | 'bercak' | 'busuk' | 'aturan';
-const TABS: [Tab, string][] = [['rolling', 'Rolling'], ['bahan', 'Bahan aktif'], ['bercak', 'Darurat'], ['aturan', 'Aturan']];
+type Tab = 'rolling' | 'bahan' | 'bercak' | 'aturan';
+const TABS: [Tab, string][] = [['rolling', 'Rolling'], ['bahan', 'Bahan aktif'], ['bercak', 'Bercak daun'], ['aturan', 'Aturan']];
 
 export default function Pesticides() {
   const [q, setQ] = useSearchParams();
   const tab = (q.get('tab') as Tab) || (q.get('t') ? 'bahan' : 'rolling');
   const go = (t: Tab) => setQ(t === 'rolling' ? {} : { tab: t }, { replace: true });
+  if (q.get('tab') === 'busuk') return <Navigate to="/diagnosa?buka=busuk-batang" replace />; // tautan lama
   return (
     <>
       <PageHead back={{ to: '/panduan', label: 'Panduan' }} kicker="SOP Mas Udin + saran tambahan" title="Obat & rolling" />
       <div className="tabs" role="tablist">
         {TABS.map(([t, l]) => {
-          const on = tab === t || (t === 'bercak' && tab === 'busuk');
+          const on = tab === t;
           return <button key={t} role="tab" aria-selected={on} className={on ? 'on' : ''} onClick={() => go(t)}>{l}</button>;
         })}
       </div>
       {tab === 'rolling' && <RollingTab />}
       {tab === 'bahan' && <ActivesTab initial={q.get('t') as Target | null} />}
-      {(tab === 'bercak' || tab === 'busuk') && (
-        <div className="seg" role="radiogroup" aria-label="Penyakit">
-          <button role="radio" aria-checked={tab === 'bercak'} className={tab === 'bercak' ? 'on' : ''} onClick={() => go('bercak')}>Bercak daun</button>
-          <button role="radio" aria-checked={tab === 'busuk'} className={tab === 'busuk' ? 'on' : ''} onClick={() => go('busuk')}>Busuk batang</button>
-        </div>
-      )}
       {tab === 'bercak' && <BercakTab />}
-      {tab === 'busuk' && <BusukTab />}
       {tab === 'aturan' && <RulesTab />}
     </>
   );
@@ -174,7 +168,7 @@ function SlotCard({ n, sl, when }: { n: number; sl: Slot; when?: string }) {
         <div className="slot-top"><b>{sl.title}</b><Code c={sl.code} /></div>
         <div className="muted small">{sl.why}</div>
         <div className="small">Per tangki 16 L: <b>{sl.tank}</b></div>
-        {alt.length > 0 && <div className="muted small">Contoh: {alt.flatMap((a) => a.brands).join(', ')}</div>}
+        {alt.length > 0 && <div className="muted small">Contoh: {alt.flatMap((a) => brandNames(a).slice(0, 4)).join(', ')}</div>}
         {when && <div className="slot-when">{when}</div>}
       </div>
     </div>
@@ -185,12 +179,12 @@ function SlotCard({ n, sl, when }: { n: number; sl: Slot; when?: string }) {
 
 const KINDS: [string, string, (a: Active) => boolean][] = [
   ['all', 'Semua', () => true],
-  ['ins', 'Insektisida & akarisida', (a) => ['insektisida', 'akarisida'].includes(a.kind) || (a.kind === 'hayati' && a.code.startsWith('IRAC')) || a.kind === 'perangkap'],
+  ['ins', 'Insektisida & akarisida', (a) => ['insektisida', 'akarisida', 'nematisida'].includes(a.kind) || (a.kind === 'hayati' && a.code.startsWith('IRAC')) || a.kind === 'perangkap'],
   ['fun', 'Fungisida & bakterisida', (a) => ['fungisida', 'bakterisida'].includes(a.kind)],
   ['bio', 'Hayati', (a) => a.kind === 'hayati']
 ];
 const LEVEL: Record<Active['level'], string> = { utama: 'Andalan', cadangan: 'Cadangan', darurat: 'Darurat' };
-const KIND_LABEL: Record<Kind, string> = { insektisida: 'Insektisida', akarisida: 'Akarisida', fungisida: 'Fungisida', bakterisida: 'Bakterisida', hayati: 'Hayati', perangkap: 'Perangkap' };
+const KIND_LABEL: Record<Kind, string> = { insektisida: 'Insektisida', akarisida: 'Akarisida', fungisida: 'Fungisida', bakterisida: 'Bakterisida', hayati: 'Hayati', perangkap: 'Perangkap', nematisida: 'Nematisida' };
 
 function ActivesTab({ initial }: { initial: Target | null }) {
   const [q, setQ] = useState('');
@@ -200,7 +194,7 @@ function ActivesTab({ initial }: { initial: Target | null }) {
   const fk = KINDS.find((k) => k[0] === kind)![2];
   const order = { utama: 0, cadangan: 1, darurat: 2 };
   const list = ACTIVES.filter((a) => fk(a) && (target === 'all' || a.targets.includes(target)) &&
-    (!l || (a.name + a.code + a.group + a.brands.join(' ') + (a.note ?? '')).toLowerCase().includes(l)))
+    (!l || (a.name + a.code + a.group + brandNames(a).join(' ') + (a.note ?? '')).toLowerCase().includes(l)))
     .sort((a, b) => order[a.level] - order[b.level] || a.code.localeCompare(b.code));
   return (
     <>
@@ -228,22 +222,25 @@ function ActivesTab({ initial }: { initial: Target | null }) {
             <dl className="dl left">
               <dt>Jenis</dt><dd>{KIND_LABEL[a.kind]}{a.sop ? ' · disebut di SOP Mas Udin' : ''}</dd>
               <dt>Dosis umum</dt><dd>{a.dose}</dd>
-              <dt>Contoh merek</dt><dd>{a.brands.join(', ')}</dd>
+              {a.market && <><dt>Contoh di pasaran</dt><dd>{a.market.join(', ')}</dd></>}
+              {a.brands.length > 0 && <><dt>{a.market ? 'Contoh lain*' : 'Contoh merek*'}</dt><dd>{a.brands.join(', ')}</dd></>}
+              {a.max && <><dt>Batas pakai</dt><dd>{a.max} (acuan JICA)</dd></>}
             </dl>
             {a.note && <p className="task-note">{a.note}</p>}
+            {a.brands.length > 0 && <p className="muted small">* Belum dicocokkan dengan daftar produk. Pastikan bahan aktifnya di label.</p>}
           </div>
         </details>
       ))}
       {!list.length && <p className="muted center">Tidak ada bahan aktif yang cocok.</p>}
-      <p className="callout">Dosis dan merek adalah kisaran umum, belum dicocokkan satu per satu dengan label terdaftar. <b>Label kemasan Anda selalu yang berlaku</b>, termasuk interval aman panen. Merek hanya contoh; yang penting bahan aktif & kodenya.</p>
+      <p className="callout"><b>Label kemasan selalu yang berlaku</b>, termasuk takaran dan jarak aman panen. Merek yang sama bahannya bisa beda kepekatan (mis. klorfenapir 100 dan 310 g/L), jadi takarannya tidak bisa disamakan. “Contoh di pasaran” diambil dari daftar produk JICA, situs produsen, atau publikasi IPB; izin edarnya bisa berubah. Dosis umum belum dicocokkan dengan label terdaftar.</p>
     </>
   );
 }
 
 /* ---------------- Bercak daun ---------------- */
 
-/** Daftar lahan dengan tombol nyala/mati untuk mode darurat. */
-function ModeList({ field, days, name }: { field: 'bercakFrom' | 'busukFrom'; days: number; name: string }) {
+/** Daftar lahan dengan tombol nyala/mati untuk mode bercak daun. */
+function ModeList({ field, days, name }: { field: 'bercakFrom'; days: number; name: string }) {
   const s = useStore();
   const today = todayISO();
   const activate = (p: Planting) => {
@@ -266,36 +263,6 @@ function ModeList({ field, days, name }: { field: 'bercakFrom' | 'busukFrom'; da
           </div>
         );
       })}
-    </>
-  );
-}
-
-function BusukTab() {
-  return (
-    <>
-      <section className="card accent">
-        <h3 className="quote">Pangkal batang busuk atau tanaman layu mendadak</h3>
-        <p className="muted small">Kerjakan secepatnya. Yang paling menentukan adalah air tidak menggenang. Batang yang sudah busuk tidak bisa disembuhkan; tujuannya menyelamatkan tanaman di sekitarnya.</p>
-      </section>
-      <h2 className="sec">Pastikan dulu penyebabnya</h2>
-      <p>Potong pangkal batang tanaman yang layu, lalu celupkan ke segelas air bening beberapa menit.</p>
-      <ul className="prose-list">
-        <li><b>Keluar lendir putih:</b> layu bakteri. Fungisida biasa tidak mempan. Cabut tanamannya dan tanyakan ke penyuluh. Jangan aktifkan mode ini.</li>
-        <li><b>Tidak ada lendir, pangkal coklat kehitaman:</b> kemungkinan jamur. Lanjutkan langkah di bawah.</li>
-      </ul>
-      <h2 className="sec">Langkah 3 minggu</h2>
-      <ol className="steps">
-        <li><b>Hari ini · Air dan tanaman sakit.</b> Alirkan genangan, cabut tanaman busuk, bawa keluar lahan.</li>
-        <li><b>Hari ini · Kocor 1.</b> Tembaga <Code c="FRAC M01" /></li>
-        <li><b>Hari ke-7 · Kocor 2.</b> Klorotalonil <Code c="FRAC M05" /> dan metalaksil <Code c="FRAC 4" /></li>
-        <li><b>Hari ke-14 · Kocor 3.</b> Metalaksil dan mankozeb <Code c="FRAC 4+M03" /></li>
-        <li><b>Hari ke-21 · Periksa.</b> Masih ada yang layu? Hubungi penyuluh pertanian.</li>
-      </ol>
-      <p className="callout">Takaran kocor mengikuti label obat. Urutan ini dari praktik petani Mas Abdul di <a href="https://mitrabertani.com/artikel/detail/Tanaman-Cabai-Layu-Jangan-Dicabut-Dulu-3-Kali-Kocor-Fungisida-Ini-Bisa-Menghentikan-Penyebaran-Layu" target="_blank" rel="noreferrer">Mitra Bertani</a>, bukan SOP Mas Udin.</p>
-      <h2 className="sec">Terapkan ke lahan</h2>
-      <ModeList field="busukFrom" days={BUSUK_DAYS} name="Mode busuk batang" />
-      <p className="muted small">Saat aktif, 3 kocor ini masuk ke jadwal menggantikan kocor fungisida biasa. Kocor kalsium ditiadakan, dan kocor hayati berhenti sampai seminggu sesudahnya.</p>
-      <Link to="/obat?tab=bahan&t=phyto" className="btn block">Lihat obat untuk busuk batang</Link>
     </>
   );
 }

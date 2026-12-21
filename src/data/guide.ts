@@ -1,4 +1,3 @@
-import type { Target } from './actives';
 export type Block =
   | { t: 'p'; text: string }
   | { t: 'ul'; items: string[] }
@@ -209,12 +208,12 @@ export const GUIDE: Section[] = [
         ['Bercak daun Cercospora', 'Difenokonazol (3) + mankozeb (M03) / klorotalonil (M05)', 'Score, Dithane, Daconil'],
         ['Bercak bakteri', 'Tembaga hidroksida (M01), streptomisin (25)', 'Kocide, Agrept'],
         ['Antraknosa / patek', 'Propineb (M03), difenokonazol (3), piraklostrobin + metiram (11+M03); terapi metalaksil + kalsium', 'Antracol, Score, Cabrio Top, Ridomil Gold'],
-        ['Busuk batang / Phytophthora', 'Metalaksil (4), dimetomorf (40), propamokarb (28), fosetil-Al (P07)', 'Ridomil Gold, Acrobat, Previcur N, Alliette'],
+        ['Busuk batang / Phytophthora', 'Metalaksil (4), dimetomorf (40), propamokarb (28), fosetil-Al (P07)', 'Ridomil, Acrobat, Previcur N, Zorvec Encantia'],
         ['Kutu kebul (vektor virus)', 'Diafentiuron (12A), pimetrozin (9B), imidakloprid/tiametoksam (4A)', 'Pegasus, Plenum, Confidor, Actara'],
         ['Thrips', 'Abamektin (6), spinetoram (5), klorfenapir (13), diafentiuron (12A)', 'Agrimec, Endure, Rampage, Pegasus'],
         ['Tungau', 'Abamektin (6), piridaben (21A), propargit (12C), spiromesifen (23)', 'Demolish, Samite, Omite, Oberon'],
         ['Ulat buah', 'Emamektin (6), klorantraniliprol (28), Bt (11A)', 'Proclaim, Prevathon, Dipel'],
-        ['Lalat buah', 'Metil eugenol (perangkap) + spinosad (5) umpan', 'Petrogenol, Tracer']
+        ['Lalat buah', 'Metil eugenol: 1 ml/perangkap, 40 perangkap/ha, ganti tiap 2 minggu', 'Petrogenol']
       ] },
       { t: 'note', tone: 'warn', text: 'Fungisida sistemik lebih menekan mikroba bermanfaat daripada mankozeb. Pakai hanya saat ada serangan, semprot ke daun/buah, bukan kocor rutin, dan jangan satu tangki dengan agen hayati.' },
       { t: 'ol', items: [
@@ -275,25 +274,7 @@ export const GUIDE: Section[] = [
         'Resep “1 sdm fungisida + 6 sdm Cal-Ha / 20 L” adalah terapi antraknosa, bukan resep rutin. Resep rutin: mankozeb 2 sdm/16–20 L.',
         'Patuhi label produk dan interval aman panen; gunakan APD saat menyemprot/mengocor.'
       ] },
-      { t: 'p', text: 'Sumber: Mitra Bertani (wawancara Mas Udin & artikel studi kasus murid), ringkasan SOP Mas Udin, Soil Science 135(6) 1983, Int. J. Pest Management 39(2), Minnesota Dept. of Agriculture, Environ. Toxicol. Chem. 2022, studi kompatibilitas Trichoderma–fungisida.' }
+      { t: 'p', text: 'Sumber: Mitra Bertani (wawancara Mas Udin & artikel studi kasus murid), ringkasan SOP Mas Udin, Soil Science 135(6) 1983, Int. J. Pest Management 39(2), Minnesota Dept. of Agriculture, Environ. Toxicol. Chem. 2022, studi kompatibilitas Trichoderma–fungisida, booklet Hama dan Penyakit Cabai BPTP Jambi (2014), materi dan daftar pestisida JICA (2022–2024).' }
     ]
   }
-];
-
-export const TROUBLE: { symptom: string; cause: string; action: string; targets?: Target[] }[] = [
-  { symptom: 'Bercak bulat abu-abu bertepi coklat di daun', cause: 'Bercak daun Cercospora (lembap, musim hujan)', action: 'Stop nutrisi daun sementara; buang daun sakit; spray sistemik + kontak (difenokonazol + mankozeb), ganti kode di spray berikutnya. Aktifkan "mode bercak" di Obat & rolling.', targets: ['bercak'] },
-  { symptom: 'Bercak kecil berminyak bertepi kuning, daun rontok', cause: 'Bercak bakteri (Xanthomonas)', action: 'Fungisida biasa tidak mempan: pakai tembaga hidroksida; streptomisin maks. 2× per musim; kurangi percikan air', targets: ['bakteri'] },
-  { symptom: 'Layu mendadak, pangkal batang busuk', cause: 'Jamur tanah (Phytophthora/Fusarium), kandang mentah, genangan', action: 'Alirkan genangan dulu; tes lendir di air bening (lendir putih = bakteri, fungisida tidak mempan); cabut & buang tanaman busuk; aktifkan mode busuk batang di Obat → Darurat. Mankozeb saja hanya melindungi, tidak mengobati.', targets: ['phyto', 'layu'] },
-  { symptom: 'Bercak cekung pada buah', cause: 'Antraknosa/patek (lembap)', action: 'Buang buah sakit; fungisida spray; kalsium; cek pH. Terapi Mas Udin: 1 sdm metalaksil + 6 sdm kalsium / 20 L, kocor 2×', targets: ['antraknosa'] },
-  { symptom: 'Daun keriting ke atas, keperakan', cause: 'Thrips', action: 'Prosedur thrips: Kalinet 3 harian → abamektin terpisah → ganti kode (12A → 5 → 13) → Vitaron SL', targets: ['thrips'] },
-  { symptom: 'Daun keriting ke bawah, kaku, mengkilap', cause: 'Tungau', action: 'Akarisida berbeda kode: abamektin (6), diafentiuron (12A), piridaben (21A), propargit (12C); hindari piretroid', targets: ['tungau'] },
-  { symptom: 'Daun menguning & keriting, kerdil', cause: 'Virus kuning (vektor kutu kebul)', action: 'Kendalikan kutu kebul (diafentiuron, pimetrozin, neonikotinoid); Vitaron SL + Ambition/Premino; cabut yang parah', targets: ['kutu'] },
-  { symptom: 'Buah berlubang, ada kotoran ulat', cause: 'Ulat buah / grayak', action: 'Bt (sore hari), emamektin, klorantraniliprol; petik & musnahkan buah berlubang', targets: ['ulat'] },
-  { symptom: 'Buah busuk berair, berbelatung', cause: 'Lalat buah', action: 'Perangkap metil eugenol sejak bunga pertama; kubur buah busuk; umpan protein + spinosad', targets: ['lalat'] },
-  { symptom: 'Lapisan putih seperti tepung di bawah daun', cause: 'Embun tepung', action: 'Belerang (bukan saat terik) atau difenokonazol; rotasi kode', targets: ['tepung'] },
-  { symptom: 'Bunga & buah muda rontok', cause: 'Stres, kurang Ca/B, cuaca ekstrem', action: 'Cal-Ha + Kalinet; Vitaron SL; jaga penyiraman' },
-  { symptom: 'Ujung buah menghitam', cause: 'Kekurangan kalsium', action: 'Cal-Ha spray/kocor' },
-  { symptom: 'Daun terbakar mendadak (coklat-hitam)', cause: 'Fitotoksik: dosis terlalu pekat / campuran salah / cuaca terik', action: 'Berhenti semprot 2–3 hari, siram bersih, beri asam amino saat pulih; tinjau campuran & dosis' },
-  { symptom: 'Tanaman kerdil, tidak tumbuh', cause: 'Tanah asam/liat padat, dasaran berlebih, akar rusak', action: 'Cek pH & dolomit; perbaiki struktur tanah; kocor akar' },
-  { symptom: 'Daun bawah menguning & rontok', cause: 'Kurang hara / pH turun / genangan', action: 'Susulan sesuai jadwal; cek pH' }
 ];

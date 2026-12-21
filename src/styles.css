@@ -394,3 +394,12 @@ body { font-size: 16px; }
 }
 
 .mix li::first-letter { text-transform: uppercase; }
+
+/* Referensi kendala */
+.prob h4 { margin: 14px 0 4px; font-size: 14px; color: var(--primary-d); }
+.prob .pbody p { margin: 0 0 6px; } .prob .pbody .callout { margin: 6px 0 10px; }
+.prob ol, .prob .pbody > ul { margin: 0; padding-left: 20px; } .prob li { margin: 4px 0; }
+.prob .pbody > .druglist { list-style: none; padding: 0; margin: 0 0 8px; }
+.druglist li { padding: 9px 0; margin: 0; border-bottom: 1px solid var(--line); }
+.drug-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.prob .pbody .prob-src { margin-top: 12px; }

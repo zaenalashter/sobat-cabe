@@ -31,7 +31,7 @@ export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
         name: name.trim() || 'Lahan baru', variety, plantDate, plants: Math.max(1, parseInt(plants) || 1), holes,
         shift: sh, includeSaran: saran, capital: capital ? Number(capital) : undefined,
         sprayTanks: tanks ? Math.max(1, parseInt(tanks)) : undefined,
-        rolling, season, fungiSpray: initial?.fungiSpray, bercakFrom: initial?.bercakFrom, busukFrom: initial?.busukFrom
+        rolling, season, fungiSpray: initial?.fungiSpray, bercakFrom: initial?.bercakFrom
       });
     }}>
       <label>Nama lahan / bedengan
@@ -81,7 +81,7 @@ export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
             <option value="hujan">Hujan / lahan sering basah</option>
             <option value="kemarau">Kemarau</option>
           </select>
-          <small>Saat musim hujan, jadwal menambahkan pemeriksaan parit dan pangkal batang tiap minggu.</small>
+          <small>Dipakai bila Anda menyalakan fungisida semprot di menu Obat.</small>
         </label>
         <label>Geser jadwal pasca-tanam (hari)
           <input type="number" inputMode="numeric" value={shift} onChange={(e) => setShift(e.target.value)} />

@@ -1,7 +1,7 @@
 import type { Category, Planting, Source, Task } from './types';
 import { addDays, diffDays, todayISO } from './date';
 import { baseFert, drench, nf, npkKg, portion } from './calc';
-import { BERCAK_DAYS, BUSUK_DAYS, CONTACT_ROT, SYS_ROT, isWet, rollingOn, sprayPlan, type SprayPlan } from './rolling';
+import { BERCAK_DAYS, CONTACT_ROT, SYS_ROT, rollingOn, sprayPlan, type SprayPlan } from './rolling';
 
 export const CAT: Record<Category, { label: string; color: string }> = {
   persiapan: { label: 'Persiapan', color: '#6b4a34' },
@@ -141,16 +141,6 @@ export function buildSchedule(p: Planting, endHst = 180): Task[] {
       note: 'Bukan jadwal SOP Mas Udin, yang menyemprotkan Cal-Ha. Beberapa petani mengocor kalsium di sekitar masa berbuah.', sources: S('SARAN')
     })
   );
-  // Pemeriksaan mingguan saat musim hujan
-  for (let d = 7; d <= endHst; d += 7) {
-    if (!isWet(addDays(p.plantDate, Math.max(1, d + p.shift)), p.season)) continue;
-    add(d, {
-      key: `cekair${d}`, cat: 'perawatan', optional: true, expires: true, title: 'Periksa parit & pangkal batang', method: 'Pengamatan musim hujan',
-      items: ['Pastikan parit mengalir dan tidak ada air menggenang di sekitar akar', 'Lihat pangkal batang: coklat kehitaman, basah, atau lembek?', 'Cari tanaman yang layu di siang hari', 'Bila ada yang busuk, aktifkan mode busuk batang di menu Obat → Darurat'],
-      note: 'Setelah hujan deras, periksa hari itu juga tanpa menunggu jadwal.', sources: S('SARAN')
-    });
-  }
-
   // ---- Spray vegetatif 15 → 45 tiap 4 hari ----
   const roll = rollingOn(p);
   const season = p.season ?? 'auto';
@@ -225,7 +215,6 @@ export function buildSchedule(p: Planting, endHst = 180): Task[] {
   });
 
   if (p.bercakFrom) applyBercak(p, out);
-  if (p.busukFrom) applyBusuk(p, out);
 
   return out.sort((a, b) => a.hst - b.hst || a.key.localeCompare(b.key));
 }
@@ -283,48 +272,6 @@ function applyBercak(p: Planting, out: Task[]) {
       'Matikan "mode bercak" di halaman Obat & rolling bila sudah selesai'
     ],
     sources: S('SARAN')
-  });
-}
-
-/**
- * Mode darurat busuk batang: cabut tanaman sakit, lalu 3 kocor fungisida mingguan bergantian
- * (urutan bahan dari praktik Mas Abdul, Mitra Bertani 2026; takaran tidak disebut, jadi ikut label).
- * Kocor fungisida SOP, kalsium, dan agen hayati di rentang ini ditiadakan agar tanah tidak makin basah, tidak dobel, dan hayati tidak mati.
- */
-function applyBusuk(p: Planting, out: Task[]) {
-  const from = p.busukFrom!;
-  const end = addDays(from, BUSUK_DAYS - 1);
-  for (let i = out.length - 1; i >= 0; i--) {
-    const t = out[i];
-    if (t.date < from) continue;
-    if ((/^(fungi|kalsium)\d/.test(t.key) && t.date <= end) || (/^pulih/.test(t.key) && t.date <= addDays(end, 7))) out.splice(i, 1);
-  }
-  const put = (offset: number, d: Omit<Task, 'hst' | 'date' | 'baseHst' | 'sources'>) => {
-    const date = addDays(from, offset);
-    const hst = diffDays(date, p.plantDate);
-    out.push({ ...d, sources: ['SARAN'], key: `busuk-${from}-${d.key}`, baseHst: hst, hst, date });
-  };
-  put(0, {
-    key: 'cabut', cat: 'perawatan', title: 'Cabut tanaman busuk & alirkan air', method: 'Perawatan',
-    items: [
-      'Alirkan semua genangan dan perdalam parit',
-      'Potong pangkal batang tanaman layu, celupkan ke air bening. Keluar lendir putih = layu bakteri, fungisida biasa tidak mempan',
-      'Cabut tanaman yang pangkalnya busuk beserta tanah di akarnya, bawa keluar lahan',
-      'Kerjakan bagian yang sakit paling akhir, lalu cuci alat dan sepatu'
-    ],
-    note: 'Bila hasilnya layu bakteri, matikan mode ini dan tanyakan ke penyuluh pertanian (PPL).'
-  });
-  const kocor = (n: number, offset: number, mix: string, rot: Task['rot']) => put(offset, {
-    key: `k${n}`, cat: 'fungisida', title: `Kocor busuk batang ${n}/3`, method: 'Kocor lubang tanam', rot,
-    items: [`Per 20 L air: ${mix}`, 'Ikuti takaran kocor di label masing-masing obat', 'Kocor 50–100 ml per lubang di sekitar tanaman yang sakit', 'Pakai masker dan sarung tangan; cek jarak aman panen di label'],
-    note: 'Fungisida melindungi tanaman di sekitarnya, bukan menyembuhkan batang yang sudah busuk.'
-  });
-  kocor(1, 0, 'tembaga hidroksida (takaran label)', { con: 'FRAC M01' });
-  kocor(2, 7, 'klorotalonil (takaran label) + metalaksil (takaran label)', { sys: 'FRAC 4', con: 'FRAC M05' });
-  kocor(3, 14, 'metalaksil + mankozeb, mis. Ridomil Gold MZ (takaran label)'.replace(' + ', ' & '), { sys: 'FRAC 4+M03' });
-  put(BUSUK_DAYS, {
-    key: 'evaluasi', cat: 'perawatan', title: 'Periksa hasil penanganan busuk batang', method: 'Pengamatan',
-    items: ['Tidak ada tanaman layu baru: kembali ke jadwal biasa', 'Masih menyebar: hubungi penyuluh pertanian (PPL) dan bawa contoh tanamannya', 'Tunggu minimal 7 hari sebelum mengocor Trichoderma lagi']
   });
 }
 

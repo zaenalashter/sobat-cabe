@@ -14,7 +14,6 @@ export interface Planting {
   rolling?: boolean; // program rolling obat (default aktif)
   fungiSpray?: boolean; // program fungisida spray tambahan (default mati: SOP Mas Udin hanya kocor)
   season?: 'auto' | 'hujan' | 'kemarau'; // menentukan program fungisida
-  busukFrom?: string; // YYYY-MM-DD mode darurat busuk batang diaktifkan
   bercakFrom?: string; // YYYY-MM-DD mode darurat bercak daun diaktifkan
   createdAt: string;
 }
@@ -42,7 +41,6 @@ export interface Task {
   note?: string;
   sources: Source[];
   optional?: boolean;
-  expires?: boolean; // tidak perlu dikejar bila terlewat (mis. pemeriksaan mingguan)
   rot?: { ins?: string; con?: string; sys?: string }; // kode IRAC/FRAC putaran ini
 }
 
