@@ -28,11 +28,11 @@ export default function PlantingDetail() {
 
   const isDone = (t: Task) => !!s.done[doneKey(p.id, t.key)];
   const hst = hstNow(p, today);
-  const late = tasks.filter((t) => !isDone(t) && t.date < today);
+  const late = tasks.filter((t) => !isDone(t) && !t.expires && t.date < today);
   const shown = tasks.filter((t) => {
     if (cat !== 'all' && t.cat !== cat) return false;
     if (filter === 'done') return isDone(t);
-    return !isDone(t) && (filter === 'late' ? t.date < today : t.date >= today);
+    return !isDone(t) && (filter === 'late' ? !t.expires && t.date < today : t.date >= today);
   });
   const groups = shown.reduce<{ date: string; list: Task[] }[]>((acc, t) => {
     const g = acc[acc.length - 1];
@@ -103,6 +103,7 @@ export default function PlantingDetail() {
                 <dt>Tangki spray/aplikasi</dt><dd>{p.sprayTanks ?? defSprayTanks(p.plants)} × 16 L</dd>
                 <dt>Tugas opsional</dt><dd>{p.includeSaran ? 'Disertakan' : 'Tidak'}</dd>
                 <dt>Rolling obat</dt><dd>{p.rolling === false ? 'Mati (SOP asli)' : 'Aktif'}</dd>
+                <dt>Musim</dt><dd>{{ auto: 'Otomatis (Nov–Apr hujan)', hujan: 'Hujan', kemarau: 'Kemarau' }[p.season ?? 'auto']}</dd>
                 <dt>Fungisida spray</dt><dd>{p.fungiSpray ? 'Ditambahkan' : 'Tidak (sesuai SOP)'}</dd>
               </dl>
               <div className="row">

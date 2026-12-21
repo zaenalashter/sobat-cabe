@@ -80,6 +80,8 @@ export const rollingOn = (p: Planting) => p.rolling !== false;
 
 /** Jendela mode bercak daun: 12 hari sejak diaktifkan. */
 export const BERCAK_DAYS = 12;
+/** Mode busuk batang: 3 kocor mingguan, evaluasi di hari ke-21. */
+export const BUSUK_DAYS = 21;
 
 export const RULES: { title: string; text: string }[] = [
   { title: 'Ganti kode, bukan merek', text: 'Dua merek berbeda dengan kode IRAC/FRAC sama dianggap bahan yang sama oleh hama/jamur. Cek kode di label kemasan.' },

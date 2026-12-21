@@ -5,6 +5,7 @@ import { ageText, hstNow } from '../lib/schedule';
 import { addDays, fmt, todayISO } from '../lib/date';
 import { Empty, PageHead, Stages } from '../components';
 import type { Planting, Variety } from '../lib/types';
+import type { Season } from '../lib/rolling';
 
 export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
   initial?: Partial<Planting>; onSubmit: (p: Omit<Planting, 'id' | 'createdAt'>) => void; onCancel?: () => void; submitLabel: string;
@@ -19,7 +20,7 @@ export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
   const [tanks, setTanks] = useState(initial?.sprayTanks ? String(initial.sprayTanks) : '');
   const [capital, setCapital] = useState(initial?.capital ? String(initial.capital) : '');
   const [rolling, setRolling] = useState(initial?.rolling !== false);
-  const season = initial?.season ?? 'auto';
+  const [season, setSeason] = useState<Season>(initial?.season ?? 'auto');
   const today = todayISO();
   const sh = parseInt(shift) || 0;
 
@@ -30,7 +31,7 @@ export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
         name: name.trim() || 'Lahan baru', variety, plantDate, plants: Math.max(1, parseInt(plants) || 1), holes,
         shift: sh, includeSaran: saran, capital: capital ? Number(capital) : undefined,
         sprayTanks: tanks ? Math.max(1, parseInt(tanks)) : undefined,
-        rolling, season, fungiSpray: initial?.fungiSpray, bercakFrom: initial?.bercakFrom
+        rolling, season, fungiSpray: initial?.fungiSpray, bercakFrom: initial?.bercakFrom, busukFrom: initial?.busukFrom
       });
     }}>
       <label>Nama lahan / bedengan
@@ -74,6 +75,14 @@ export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
             <button type="button" key={h} className={holes === h ? 'on' : ''} onClick={() => setHoles(h)}>{h} lubang susulan</button>
           ))}
         </div>
+        <label>Musim
+          <select value={season} onChange={(e) => setSeason(e.target.value as Season)}>
+            <option value="auto">Otomatis (November–April = hujan)</option>
+            <option value="hujan">Hujan / lahan sering basah</option>
+            <option value="kemarau">Kemarau</option>
+          </select>
+          <small>Saat musim hujan, jadwal menambahkan pemeriksaan parit dan pangkal batang tiap minggu.</small>
+        </label>
         <label>Geser jadwal pasca-tanam (hari)
           <input type="number" inputMode="numeric" value={shift} onChange={(e) => setShift(e.target.value)} />
           <small>Basis jadwal = cabai rawit. Untuk keriting yang fase generatifnya lebih cepat, isi negatif (mis. -5) agar jadwal dimajukan. Tugas sebelum tanam tidak ikut bergeser.</small>
@@ -87,7 +96,7 @@ export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
         </label>
         <label className="check-row">
           <input type="checkbox" checked={saran} onChange={(e) => setSaran(e.target.checked)} />
-          <span>Sertakan tugas opsional “saran” (kocor pemulihan hayati 28/48/68 HST)</span>
+          <span>Sertakan tugas opsional “saran” (kocor hayati, kocor kalsium, periksa parit saat musim hujan)</span>
         </label>
       </details>
 

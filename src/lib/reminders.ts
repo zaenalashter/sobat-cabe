@@ -14,6 +14,7 @@ export function buildItems(s: AppState): ReminderItem[] {
   for (const p of s.plantings)
     for (const t of buildSchedule(p, s.settings.endHst)) {
       if (t.date < from || t.date > to || s.done[doneKey(p.id, t.key)]) continue;
+      if (t.expires && t.date < todayISO()) continue;
       const detail = t.items.slice(0, 2).join('; ');
       out.push({ date: t.date, planting: p.name, title: t.title, detail: detail.length > 190 ? detail.slice(0, 187) + '…' : detail });
     }

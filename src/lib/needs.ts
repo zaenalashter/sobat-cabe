@@ -61,6 +61,8 @@ export function seasonNeeds(p: Planting, endHst: number): Need[] {
     add('abamektin', (nv * tk * 15) / 1000, `Spray vegetatif ${nv}× × ${tk} tangki (15 ml/16 L)`);
     add('insektisida', (ng * tk * 20) / 1000, `Spray generatif ${ng}× (20 ml/16 L)`);
   }
+  const nKal = cnt(/^kalsium/);
+  if (nKal) add('calha', (nKal * 6 * k * SDM_POWDER_KG) / 20, `Kocor kalsium ${nKal}× (6 sdm/20 L, opsional)`);
   add('calha', nCal * tk * 2 * SDM_POWDER_KG, `Cal-Ha ${nCal}× (2 sdm/16 L)`);
   add('vitaron', (nVit * tk * 25) / 1000, `Vitaron SL ${nVit}× (25 ml/16 L)`);
   add('amino', (tk * 50) / 1000, 'Spray 85 HST');

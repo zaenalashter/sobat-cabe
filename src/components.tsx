@@ -182,7 +182,7 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
 const TOOLS: { to: string; icon: keyof typeof ICONS; title: string; sub: string }[] = [
   { to: '/obat', icon: 'flask', title: 'Obat', sub: 'Pilihan & giliran' },
   { to: '/diagnosa', icon: 'stetho', title: 'Tanaman sakit?', sub: 'Cari dari gejalanya' },
-  { to: '/obat?tab=bercak', icon: 'alert', title: 'Bercak daun', sub: 'Langkah 12 hari' },
+  { to: '/obat?tab=bercak', icon: 'alert', title: 'Darurat', sub: 'Bercak & busuk batang' },
   { to: '/kalkulator', icon: 'calc', title: 'Hitung takaran', sub: 'Larutan & pupuk' }
 ];
 

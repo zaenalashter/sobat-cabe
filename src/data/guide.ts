@@ -116,7 +116,7 @@ export const GUIDE: Section[] = [
         ['Kalinet, Cal-Ha, Vitaron SL', 'SPRAY', 'Penunjang bunga & buah'],
         ['Trichoderma, Silica Carbon, M21', 'KOCOR', 'Bekerja di tanah & zona akar']
       ] },
-      { t: 'note', tone: 'info', text: 'Pada satu kasus pemulihan antraknosa, kalsium disemprot tunggal 3 sdm/16 L tiap 4 hari dan dikocor bersama fungisida (2 kali). Itu terapi darurat, bukan jadwal rutin.' }
+      { t: 'note', tone: 'info', text: 'Pada satu kasus pemulihan antraknosa, kalsium disemprot tunggal 3 sdm/16 L tiap 4 hari dan dikocor bersama fungisida (2 kali). Itu terapi darurat, bukan jadwal rutin. Kocor kalsium 55 & 75 HST di jadwal adalah selingan opsional di luar SOP.' }
     ]
   },
   {
@@ -283,7 +283,7 @@ export const GUIDE: Section[] = [
 export const TROUBLE: { symptom: string; cause: string; action: string; targets?: Target[] }[] = [
   { symptom: 'Bercak bulat abu-abu bertepi coklat di daun', cause: 'Bercak daun Cercospora (lembap, musim hujan)', action: 'Stop nutrisi daun sementara; buang daun sakit; spray sistemik + kontak (difenokonazol + mankozeb), ganti kode di spray berikutnya. Aktifkan "mode bercak" di Obat & rolling.', targets: ['bercak'] },
   { symptom: 'Bercak kecil berminyak bertepi kuning, daun rontok', cause: 'Bercak bakteri (Xanthomonas)', action: 'Fungisida biasa tidak mempan: pakai tembaga hidroksida; streptomisin maks. 2× per musim; kurangi percikan air', targets: ['bakteri'] },
-  { symptom: 'Layu mendadak, pangkal batang busuk', cause: 'Jamur tanah (Phytophthora/Fusarium), kandang mentah, genangan', action: 'Cabut & buang tanaman; kocor mankozeb di lubang sekitar; perbaiki drainase', targets: ['phyto', 'layu'] },
+  { symptom: 'Layu mendadak, pangkal batang busuk', cause: 'Jamur tanah (Phytophthora/Fusarium), kandang mentah, genangan', action: 'Alirkan genangan dulu; tes lendir di air bening (lendir putih = bakteri, fungisida tidak mempan); cabut & buang tanaman busuk; aktifkan mode busuk batang di Obat → Darurat. Mankozeb saja hanya melindungi, tidak mengobati.', targets: ['phyto', 'layu'] },
   { symptom: 'Bercak cekung pada buah', cause: 'Antraknosa/patek (lembap)', action: 'Buang buah sakit; fungisida spray; kalsium; cek pH. Terapi Mas Udin: 1 sdm metalaksil + 6 sdm kalsium / 20 L, kocor 2×', targets: ['antraknosa'] },
   { symptom: 'Daun keriting ke atas, keperakan', cause: 'Thrips', action: 'Prosedur thrips: Kalinet 3 harian → abamektin terpisah → ganti kode (12A → 5 → 13) → Vitaron SL', targets: ['thrips'] },
   { symptom: 'Daun keriting ke bawah, kaku, mengkilap', cause: 'Tungau', action: 'Akarisida berbeda kode: abamektin (6), diafentiuron (12A), piridaben (21A), propargit (12C); hindari piretroid', targets: ['tungau'] },

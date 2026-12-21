@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ACTIVES, TARGETS, byId, type Active, type Kind, type Target } from '../data/actives';
-import { BERCAK_DAYS, CONTACT_ROT, INS_ROT, MIX_ORDER, RULES, SEASON_LABEL, SYS_ROT, isWet, rollingOn, type Season, type Slot } from '../lib/rolling';
+import { BERCAK_DAYS, BUSUK_DAYS, CONTACT_ROT, INS_ROT, MIX_ORDER, RULES, SEASON_LABEL, SYS_ROT, isWet, rollingOn, type Season, type Slot } from '../lib/rolling';
 import { actions, useStore } from '../lib/store';
 import { buildSchedule, doneKey } from '../lib/schedule';
 import { addDays, fmt, relative, todayISO } from '../lib/date';
@@ -9,8 +9,8 @@ import { Code, Empty, PageHead } from '../components';
 import { toast } from '../lib/toast';
 import type { Planting } from '../lib/types';
 
-type Tab = 'rolling' | 'bahan' | 'bercak' | 'aturan';
-const TABS: [Tab, string][] = [['rolling', 'Rolling'], ['bahan', 'Bahan aktif'], ['bercak', 'Bercak'], ['aturan', 'Aturan']];
+type Tab = 'rolling' | 'bahan' | 'bercak' | 'busuk' | 'aturan';
+const TABS: [Tab, string][] = [['rolling', 'Rolling'], ['bahan', 'Bahan aktif'], ['bercak', 'Darurat'], ['aturan', 'Aturan']];
 
 export default function Pesticides() {
   const [q, setQ] = useSearchParams();
@@ -20,13 +20,21 @@ export default function Pesticides() {
     <>
       <PageHead back={{ to: '/panduan', label: 'Panduan' }} kicker="SOP Mas Udin + saran tambahan" title="Obat & rolling" />
       <div className="tabs" role="tablist">
-        {TABS.map(([t, l]) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => go(t)}>{l}</button>
-        ))}
+        {TABS.map(([t, l]) => {
+          const on = tab === t || (t === 'bercak' && tab === 'busuk');
+          return <button key={t} role="tab" aria-selected={on} className={on ? 'on' : ''} onClick={() => go(t)}>{l}</button>;
+        })}
       </div>
       {tab === 'rolling' && <RollingTab />}
       {tab === 'bahan' && <ActivesTab initial={q.get('t') as Target | null} />}
+      {(tab === 'bercak' || tab === 'busuk') && (
+        <div className="seg" role="radiogroup" aria-label="Penyakit">
+          <button role="radio" aria-checked={tab === 'bercak'} className={tab === 'bercak' ? 'on' : ''} onClick={() => go('bercak')}>Bercak daun</button>
+          <button role="radio" aria-checked={tab === 'busuk'} className={tab === 'busuk' ? 'on' : ''} onClick={() => go('busuk')}>Busuk batang</button>
+        </div>
+      )}
       {tab === 'bercak' && <BercakTab />}
+      {tab === 'busuk' && <BusukTab />}
       {tab === 'aturan' && <RulesTab />}
     </>
   );
@@ -234,13 +242,65 @@ function ActivesTab({ initial }: { initial: Target | null }) {
 
 /* ---------------- Bercak daun ---------------- */
 
-function BercakTab() {
+/** Daftar lahan dengan tombol nyala/mati untuk mode darurat. */
+function ModeList({ field, days, name }: { field: 'bercakFrom' | 'busukFrom'; days: number; name: string }) {
   const s = useStore();
   const today = todayISO();
   const activate = (p: Planting) => {
-    actions.updatePlanting(p.id, { bercakFrom: today });
-    toast(`Mode bercak aktif untuk ${p.name}`, { label: 'Urungkan', run: () => actions.updatePlanting(p.id, { bercakFrom: p.bercakFrom }) });
+    actions.updatePlanting(p.id, { [field]: today });
+    toast(`${name} aktif untuk ${p.name}`, { label: 'Urungkan', run: () => actions.updatePlanting(p.id, { [field]: p[field] }) });
   };
+  if (!s.plantings.length) return <Empty>Belum ada lahan.</Empty>;
+  return (
+    <>
+      {s.plantings.map((p) => {
+        const from = p[field];
+        const on = !!from && addDays(from, days) >= today;
+        const d = (iso: string) => fmt(iso, { day: 'numeric', month: 'short' });
+        return (
+          <div key={p.id} className="hrow">
+            <div className="grow"><b>{p.name}</b><div className="muted small">{on ? `Aktif sejak ${d(from)} · selesai ${d(addDays(from, days))}` : 'Jadwal normal'}</div></div>
+            {on
+              ? <button className="btn" onClick={() => actions.updatePlanting(p.id, { [field]: undefined })}>Matikan</button>
+              : <button className="btn primary" onClick={() => activate(p)}>Aktifkan</button>}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function BusukTab() {
+  return (
+    <>
+      <section className="card accent">
+        <h3 className="quote">Pangkal batang busuk atau tanaman layu mendadak</h3>
+        <p className="muted small">Kerjakan secepatnya. Yang paling menentukan adalah air tidak menggenang. Batang yang sudah busuk tidak bisa disembuhkan; tujuannya menyelamatkan tanaman di sekitarnya.</p>
+      </section>
+      <h2 className="sec">Pastikan dulu penyebabnya</h2>
+      <p>Potong pangkal batang tanaman yang layu, lalu celupkan ke segelas air bening beberapa menit.</p>
+      <ul className="prose-list">
+        <li><b>Keluar lendir putih:</b> layu bakteri. Fungisida biasa tidak mempan. Cabut tanamannya dan tanyakan ke penyuluh. Jangan aktifkan mode ini.</li>
+        <li><b>Tidak ada lendir, pangkal coklat kehitaman:</b> kemungkinan jamur. Lanjutkan langkah di bawah.</li>
+      </ul>
+      <h2 className="sec">Langkah 3 minggu</h2>
+      <ol className="steps">
+        <li><b>Hari ini · Air dan tanaman sakit.</b> Alirkan genangan, cabut tanaman busuk, bawa keluar lahan.</li>
+        <li><b>Hari ini · Kocor 1.</b> Tembaga <Code c="FRAC M01" /></li>
+        <li><b>Hari ke-7 · Kocor 2.</b> Klorotalonil <Code c="FRAC M05" /> dan metalaksil <Code c="FRAC 4" /></li>
+        <li><b>Hari ke-14 · Kocor 3.</b> Metalaksil dan mankozeb <Code c="FRAC 4+M03" /></li>
+        <li><b>Hari ke-21 · Periksa.</b> Masih ada yang layu? Hubungi penyuluh pertanian.</li>
+      </ol>
+      <p className="callout">Takaran kocor mengikuti label obat. Urutan ini dari praktik petani Mas Abdul di <a href="https://mitrabertani.com/artikel/detail/Tanaman-Cabai-Layu-Jangan-Dicabut-Dulu-3-Kali-Kocor-Fungisida-Ini-Bisa-Menghentikan-Penyebaran-Layu" target="_blank" rel="noreferrer">Mitra Bertani</a>, bukan SOP Mas Udin.</p>
+      <h2 className="sec">Terapkan ke lahan</h2>
+      <ModeList field="busukFrom" days={BUSUK_DAYS} name="Mode busuk batang" />
+      <p className="muted small">Saat aktif, 3 kocor ini masuk ke jadwal menggantikan kocor fungisida biasa. Kocor kalsium ditiadakan, dan kocor hayati berhenti sampai seminggu sesudahnya.</p>
+      <Link to="/obat?tab=bahan&t=phyto" className="btn block">Lihat obat untuk busuk batang</Link>
+    </>
+  );
+}
+
+function BercakTab() {
   return (
     <>
       <section className="card accent">
@@ -259,21 +319,7 @@ function BercakTab() {
       </ol>
 
       <h2 className="sec">Terapkan ke lahan</h2>
-      {!s.plantings.length && <Empty>Belum ada lahan.</Empty>}
-      {s.plantings.map((p) => {
-        const on = !!p.bercakFrom && addDays(p.bercakFrom, BERCAK_DAYS) >= today;
-        return (
-          <div key={p.id} className="hrow">
-            <div className="grow">
-              <b>{p.name}</b>
-              <div className="muted small">{on ? `Aktif sejak ${fmt(p.bercakFrom!, { day: 'numeric', month: 'short' })} · selesai ${fmt(addDays(p.bercakFrom!, BERCAK_DAYS), { day: 'numeric', month: 'short' })}` : 'Jadwal normal'}</div>
-            </div>
-            {on
-              ? <button className="btn" onClick={() => actions.updatePlanting(p.id, { bercakFrom: undefined })}>Matikan</button>
-              : <button className="btn primary" onClick={() => activate(p)}>Aktifkan</button>}
-          </div>
-        );
-      })}
+      <ModeList field="bercakFrom" days={BERCAK_DAYS} name="Mode bercak" />
       <p className="muted small">Saat aktif, spray rutin dalam 12 hari diganti 3 spray pengendalian, ditambah tugas sanitasi dan evaluasi di jadwal.</p>
 
       <h2 className="sec">Kenali jenis bercaknya</h2>

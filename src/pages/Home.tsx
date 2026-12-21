@@ -5,7 +5,7 @@ import { ageText, buildSchedule, doneKey, hstNow } from '../lib/schedule';
 import { addDays, diffDays, fmt, relative, todayISO } from '../lib/date';
 import { Empty, Fold, LateHelp, PageHead, Section, Stages, TaskCard, Tools, toggleTask } from '../components';
 import type { Task } from '../lib/types';
-import { BERCAK_DAYS } from '../lib/rolling';
+import { BERCAK_DAYS, BUSUK_DAYS } from '../lib/rolling';
 
 interface Item { pid: string; pname: string; t: Task; done: boolean }
 
@@ -31,7 +31,7 @@ export default function Home() {
 
   const all: Item[] = rows.flatMap(({ p, tasks }) => tasks.map((t) => ({ pid: p.id, pname: p.name, t, done: !!s.done[doneKey(p.id, t.key)] })));
   const byDate = (a: Item, b: Item) => a.t.date.localeCompare(b.t.date);
-  const late = all.filter((i) => !i.done && i.t.date < today && diffDays(today, i.t.date) <= 14).sort(byDate);
+  const late = all.filter((i) => !i.done && !i.t.expires && i.t.date < today && diffDays(today, i.t.date) <= 14).sort(byDate);
   const now = all.filter((i) => i.t.date === today).sort((a, b) => Number(a.done) - Number(b.done));
   const tomorrow = all.filter((i) => !i.done && i.t.date === addDays(today, 1));
   const week = all.filter((i) => !i.done && i.t.date > addDays(today, 1) && i.t.date <= addDays(today, 7)).sort(byDate);
@@ -45,6 +45,7 @@ export default function Home() {
   );
 
   const lateKeys = late.map((i) => doneKey(i.pid, i.t.key));
+  const busuk = rows.filter(({ p }) => p.busukFrom && addDays(p.busukFrom, BUSUK_DAYS) >= today);
   const bercak = rows.filter(({ p }) => p.bercakFrom && addDays(p.bercakFrom, BERCAK_DAYS) >= today);
 
   return (
@@ -53,6 +54,7 @@ export default function Home() {
         {now.length > 0 && <div className="hero-bar"><div className="bar"><i style={{ width: `${(doneN / now.length) * 100}%` }} /></div><span>{doneN}/{now.length} selesai</span></div>}
       </PageHead>
 
+      {busuk.map(({ p }) => <Link key={p.id} to="/obat?tab=busuk" className="ns-alert">Mode busuk batang aktif di {p.name}. Pastikan parit mengalir ›</Link>)}
       {bercak.map(({ p }) => <Link key={p.id} to="/obat?tab=bercak" className="ns-alert">Mode bercak daun aktif di {p.name}. Jangan semprot nutrisi dulu ›</Link>)}
 
       {now.map(card)}
