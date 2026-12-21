@@ -160,7 +160,7 @@ export const GUIDE: Section[] = [
       { t: 'ul', items: [
         'Interval baku 4 hari sekali, pagi 06.00–09.00 atau sore 16.00–18.00.',
         'Sasar bawah daun & pucuk sampai basah merata, tidak menetes berlebihan.',
-        'Rolling kode insektisida: IRAC 6 abamektin → 12A diafentiuron → 5 spinetoram → 13 klorfenapir, masing-masing 2 spray (lihat menu Obat & rolling).',
+        'Saran tambahan (bukan SOP Mas Udin), rolling kode insektisida: IRAC 6 abamektin → 12A diafentiuron → 5 spinetoram → 13 klorfenapir, masing-masing 2 spray (lihat menu Obat & rolling).',
         'Habis sembuh dari serangan: tambah Vitaron SL 1–2 ml/L.'
       ] }
     ]
@@ -220,7 +220,7 @@ export const GUIDE: Section[] = [
       { t: 'ol', items: [
         'Kuatkan dulu: spray Kalinet 100 ml/16 L tiap 3 hari.',
         'Serang: abamektin 20 ml/16 L disemprot terpisah, pagi hari.',
-        'Ganti KODE bahan aktif (IRAC 6 → 12A → 5 → 13). Imidakloprid (4A) hanya untuk kutu kebul; thrips banyak yang sudah kebal.',
+        'Ganti KODE bahan aktif (IRAC 6 → 12A → 5 → 13). Imidakloprid (4A) terutama untuk kutu kebul.',
         'Pulihkan: Vitaron SL 1–2 ml/L.',
         'Interval 4 hari saat parah; 6–7 hari setelah terkendali.'
       ] }
@@ -267,6 +267,7 @@ export const GUIDE: Section[] = [
     id: 'batasan', title: 'Koreksi, batasan & sumber', icon: 'ℹ️', summary: 'Catatan kejujuran',
     blocks: [
       { t: 'ul', items: [
+        'Wawancara Pak Syarifudin (2022): spray abamektin + asam amino 15–45 HST tiap 4 hari; fungisida hanya dikocor, tidak disemprot; yang di-rolling adalah Cal-Ha dan Vitaron SL. Rolling kode IRAC/FRAC di aplikasi ini adalah saran tambahan.',
         'Isi buku panduan Mas Udin belum dibaca penyusun; rujukan: wawancara & artikel Mitra Bertani, ringkasan SOP.',
         'Studi mikroba umumnya in vitro; belum ada uji khusus metode ini pada cabai.',
         'Semua hitungan adalah perkiraan; timbang sendok & ukur gelas Anda (1 sdm NPK ≈ 12–15 g).',

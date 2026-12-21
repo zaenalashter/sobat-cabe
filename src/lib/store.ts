@@ -27,6 +27,8 @@ function set(next: AppState) {
 export const useStore = () =>
   useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, () => state);
 
+export const getState = () => state;
+
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 
 export const actions = {

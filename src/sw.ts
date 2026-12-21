@@ -16,15 +16,17 @@ interface PushPayload { title?: string; body?: string; url?: string }
 self.addEventListener('push', (e) => {
   let d: PushPayload = {};
   try { d = e.data?.json() ?? {}; } catch { d = { body: e.data?.text() }; }
-  e.waitUntil(
-    self.registration.showNotification(d.title ?? 'Sobat Cabe', {
-      body: d.body ?? 'Ada tugas kebun hari ini.',
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
-      tag: 'sobat-cabe-harian',
-      data: { url: d.url ?? '/' }
-    })
-  );
+  // renotify: tanpa ini, notifikasi baru mengganti yang lama (tag sama) tanpa bunyi/getar.
+  const opts: NotificationOptions & { renotify: boolean; vibrate: number[] } = {
+    body: d.body ?? 'Ada tugas kebun hari ini.',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    tag: 'sobat-cabe-harian',
+    renotify: true,
+    vibrate: [200, 100, 200],
+    data: { url: d.url ?? '/' }
+  };
+  e.waitUntil(self.registration.showNotification(d.title ?? 'Sobat Cabe', opts));
 });
 
 self.addEventListener('notificationclick', (e) => {

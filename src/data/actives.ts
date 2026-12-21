@@ -2,7 +2,7 @@
  * Basis data bahan aktif untuk cabai, dikelompokkan menurut kode cara kerja:
  * IRAC (insektisida/akarisida) dan FRAC (fungisida/bakterisida).
  * Rotasi yang benar = ganti KODE, bukan ganti merek. Dua merek dengan kode sama = bahan yang sama bagi hama/jamur.
- * Dosis adalah kisaran umum pada label formulasi yang disebut; selalu ikuti label kemasan Anda.
+ * Dosis & contoh merek disusun dari pengetahuan umum, belum dicocokkan satu per satu dengan label terdaftar; selalu ikuti label kemasan Anda.
  */
 
 export type Target =
@@ -72,7 +72,7 @@ export const ACTIVES: Active[] = [
     note: 'Membunuh telur & nimfa tungau/kutu kebul. Golongan unik untuk memutus resistensi.' },
   { id: 'imidakloprid', name: 'Imidakloprid', kind: 'insektisida', code: 'IRAC 4A', group: 'Neonikotinoid', mode: 'sistemik',
     targets: ['kutu', 'thrips'], dose: '0,25–0,5 ml/L (SL 200 g/L) · 4–8 ml/tangki', brands: ['Confidor'], level: 'cadangan',
-    note: 'Paling tepat untuk kutu kebul/kutu daun. Thrips di banyak sentra sudah kebal golongan 4A.' },
+    note: 'Paling tepat untuk kutu kebul/kutu daun. Untuk Thrips parvispinus daya bunuhnya hanya sedang pada uji lab.' },
   { id: 'tiametoksam', name: 'Tiametoksam', kind: 'insektisida', code: 'IRAC 4A', group: 'Neonikotinoid', mode: 'sistemik',
     targets: ['kutu', 'thrips'], dose: '0,1–0,25 g/L (WG 25%) · 2–4 g/tangki', brands: ['Actara'], level: 'cadangan',
     note: 'Sama golongan dengan imidakloprid & asetamiprid: pilih salah satu saja per putaran. Beracun bagi lebah.' },
@@ -109,7 +109,7 @@ export const ACTIVES: Active[] = [
   // ---------------- Fungisida kontak (pelindung) ----------------
   { id: 'mankozeb', name: 'Mankozeb', kind: 'fungisida', code: 'FRAC M03', group: 'Ditiokarbamat (multi-situs)', mode: 'kontak',
     targets: ['bercak', 'antraknosa', 'phyto'], dose: '2–3 g/L (WP 80%) · ±2 sdm/tangki', brands: ['Dithane M-45', 'Victory'], level: 'utama', sop: true,
-    note: 'Tulang punggung SOP Mas Udin (kocor 21/41/61/81 HST & spray menjelang merah). Multi-situs: risiko resistensi rendah.' },
+    note: 'Tulang punggung SOP Mas Udin (kocor 21/41/61/81 HST & spray menjelang merah). Sebagian isolat antraknosa Jawa & Sumatera dilaporkan tahan; bila patek tetap menyebar, ganti kode.' },
   { id: 'propineb', name: 'Propineb', kind: 'fungisida', code: 'FRAC M03', group: 'Ditiokarbamat (multi-situs)', mode: 'kontak',
     targets: ['bercak', 'antraknosa', 'phyto'], dose: '2–3 g/L (WP 70%) · ±2 sdm/tangki', brands: ['Antracol'], level: 'utama',
     note: 'Padanan mankozeb (kode sama) plus unsur Zn. Boleh dipakai bergantian dengan mankozeb, tetapi itu bukan rotasi kode.' },
@@ -131,7 +131,7 @@ export const ACTIVES: Active[] = [
     targets: ['bercak', 'tepung'], dose: 'Sesuai label (SC 50 g/L)', brands: ['Anvil'], level: 'cadangan' },
   { id: 'azoksistrobin', name: 'Azoksistrobin', kind: 'fungisida', code: 'FRAC 11', group: 'Strobilurin (QoI)', mode: 'sistemik',
     targets: ['antraknosa', 'bercak', 'tepung'], dose: '0,5–1 ml/L (SC 250 g/L) · 8–16 ml/tangki', brands: ['Amistar'], level: 'cadangan',
-    note: 'Resistensi antraknosa terhadap golongan 11 sudah dilaporkan di Indonesia. Selalu campur dengan fungisida kontak, maksimal 1/3 dari total aplikasi.' },
+    note: 'Risiko resistensi golongan 11 tinggi; hasil uji antraknosa di Indonesia berbeda antardaerah. Selalu campur dengan fungisida kontak, maksimal 1/3 dari total aplikasi.' },
   { id: 'azoksi-difeno', name: 'Azoksistrobin + difenokonazol', kind: 'fungisida', code: 'FRAC 11+3', group: 'Strobilurin + triazol', mode: 'sistemik',
     targets: ['antraknosa', 'bercak', 'tepung'], dose: '0,5–1 ml/L (SC 325 g/L) · 8–16 ml/tangki', brands: ['Amistartop'], level: 'utama',
     note: 'Campuran dua cara kerja dalam satu botol. Hitung sebagai kode 11 DAN 3 saat menyusun rotasi.' },
@@ -145,7 +145,7 @@ export const ACTIVES: Active[] = [
     note: 'Kode 7 jarang dipakai petani cabai: berguna sebagai putaran pemutus bila 3 & 11 mulai kurang mempan.' },
   { id: 'karbendazim', name: 'Karbendazim', kind: 'fungisida', code: 'FRAC 1', group: 'Benzimidazol (MBC)', mode: 'sistemik',
     targets: ['antraknosa', 'layu'], dose: 'Sesuai label', brands: ['Bavistin'], level: 'darurat',
-    note: 'Banyak populasi antraknosa sudah kebal golongan 1. Tidak disarankan untuk rotasi rutin.' },
+    note: 'Resistensi antraknosa terhadap karbendazim sudah dilaporkan di Indonesia. Tidak disarankan untuk rotasi rutin.' },
   { id: 'metalaksil', name: 'Metalaksil-M + mankozeb', kind: 'fungisida', code: 'FRAC 4+M03', group: 'Fenilamida + ditiokarbamat', mode: 'sistemik',
     targets: ['phyto', 'antraknosa'], dose: '2–3 g/L (WP 68%) · ±2 sdm/tangki', brands: ['Ridomil Gold MZ'], level: 'utama', sop: true,
     note: 'Dipakai Mas Udin sebagai terapi antraknosa: 1 sdm fungisida + 6 sdm kalsium / 20 L, kocor 50–100 ml/lubang, 2 kali.' },

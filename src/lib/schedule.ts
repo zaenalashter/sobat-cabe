@@ -117,6 +117,13 @@ export function buildSchedule(p: Planting, endHst = 180): Task[] {
       note: 'Jeda ≥ 7 hari dari kocor agen hayati.', sources: S('SOP'), rot: { con: 'FRAC M03' }
     });
   });
+  // Susulan ulang masa panen: Mas Udin (lewat muridnya, Pak Sulis) menganjurkan tiap 5 kali petik, ±25 hari.
+  for (let d = 120, i = 1; d <= endHst; d += 25, i++)
+    add(d, {
+      key: `susulan-p${i}`, cat: 'susulan', title: `Susulan masa panen ${i} (tiap 5 petik)`, method: 'Lubang susulan (samping)',
+      items: [`NPK 16-16-16 +TE: 1 sdm/lubang, total ±${nf(npk.low, 1)}–${nf(npk.high, 1)} kg`, 'Patokannya 5 kali petik (±25 hari); sesuaikan tanggal dengan panen Anda'],
+      note: 'Praktik Pak Sulis mengikuti pesan Mas Udin: ±1.300 tanaman, 48 kali petik, ±1,5 ton.', sources: S('SARAN')
+    });
   // Pemulihan hayati (opsional)
   [28, 48, 68].forEach((d, i) =>
     add(d, {
@@ -143,7 +150,7 @@ export function buildSchedule(p: Planting, endHst = 180): Task[] {
       });
       continue;
     }
-    const pl = sprayPlan(d, addDays(p.plantDate, Math.max(1, d + p.shift)), season);
+    const pl = sprayPlan(d, addDays(p.plantDate, Math.max(1, d + p.shift)), season, p.fungiSpray);
     add(d, {
       key: `spv${d}`, cat: 'spray', title: `Spray vegetatif · ${pl.ins.title}`, method: 'Spray pagi (06–09)',
       items: [
@@ -151,7 +158,7 @@ export function buildSchedule(p: Planting, endHst = 180): Task[] {
         ...fungLines(pl),
         'Sasar bawah daun & pucuk (thrips/tungau)'
       ],
-      note: `Rolling ${pl.ins.code}: ${pl.ins.why}${pl.con ? ' Musim hujan: tambah fungisida kontak tiap 8 hari.' : ''}`,
+      note: `Rolling ${pl.ins.code}: ${pl.ins.why}${pl.con ? ' Fungisida spray adalah tambahan; SOP hanya mengocor.' : ''}`,
       sources: S('SOP', 'SARAN'), rot: rotOf(pl)
     });
   }
@@ -171,7 +178,7 @@ export function buildSchedule(p: Planting, endHst = 180): Task[] {
       });
       continue;
     }
-    const pl = sprayPlan(d, addDays(p.plantDate, Math.max(1, d + p.shift)), season);
+    const pl = sprayPlan(d, addDays(p.plantDate, Math.max(1, d + p.shift)), season, p.fungiSpray);
     add(d, {
       key: `spg${d}`, cat: 'spray', title: `Spray generatif · ${cal ? 'Cal-Ha' : 'Vitaron SL'} · ${pl.ins.title}`, method: 'Spray pagi (06–09)',
       items: [
@@ -231,7 +238,7 @@ function applyBercak(p: Planting, out: Task[]) {
       'Tunda pupuk tinggi nitrogen sampai bercak berhenti',
       'Cek jenis bercak: bulat abu bertepi coklat (jamur Cercospora) atau kecil berminyak bertepi kuning (bakteri → pakai tembaga)'
     ],
-    note: 'Arahan Mas Udin: saat bercak daun muncul, stop nutrisi dan kendalikan dengan fungisida.', sources: S('SOP', 'SARAN')
+    note: 'Judul reel Mas Udin: "Atasi bercak daun stop nutrisi". Langkah rincinya adalah saran tambahan.', sources: S('SARAN')
   });
   put(0, {
     key: 's1', cat: 'spray', title: 'Spray pengendalian bercak 1/3', method: 'Spray pagi setelah embun kering',

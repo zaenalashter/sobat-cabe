@@ -20,7 +20,7 @@ npm run icons   # regenerasi ikon PNG
 Impor repo di Vercel (preset **Vite**, build `npm run build`, output `dist`) atau `npx vercel --prod`. `vercel.json` sudah menangani SPA rewrite.
 
 ## Pengingat WhatsApp
-Pengiriman terjadwal berjalan di server (Vercel Function + Cron, tiap hari 21:00 UTC = 04:00 WIB), jadi kunci API tidak pernah ada di browser.
+Pengiriman terjadwal berjalan di server (Vercel Function + Cron, tiap hari 21:00 UTC = 04:00 WIB, dengan percobaan ulang 22:00 UTC), jadi kunci API tidak pernah ada di browser.
 
 1. Buat database Upstash Redis (Vercel → Storage/Marketplace) — otomatis mengisi `UPSTASH_REDIS_REST_URL` / `_TOKEN`.
 2. Isi environment variables di Vercel sesuai [.env.example](.env.example): `APP_SECRET`, `CRON_SECRET`, dan `WA_*` untuk API WhatsApp Anda (URL, header token, template body).

@@ -2,6 +2,8 @@
 //   POST /api/wa?action=sync  — simpan nomor + daftar tugas dari aplikasi (header x-app-secret)
 //   POST /api/wa?action=test  — kirim pesan tes ke nomor (header x-app-secret)
 //   POST /api/wa?action=pushtest — kirim notifikasi push tes ke perangkat (header x-app-secret)
+//   POST /api/wa?action=status — pemeriksaan: env, penyimpanan, perangkat, hasil pengiriman terakhir
+//   POST /api/wa?action=runnow — jalankan jalur pengingat harian sekarang juga (uji menyeluruh)
 //   GET  /api/wa?action=vapid — kunci publik VAPID untuk berlangganan push
 //   GET  /api/wa?action=cron  — dipanggil Vercel Cron tiap pagi (Authorization: Bearer CRON_SECRET)
 // Web Push (RFC 8291 + VAPID) ditulis dengan node:crypto, tanpa pustaka tambahan.
@@ -159,7 +161,7 @@ async function sendPush(sub: Sub, payload: object): Promise<true | 'gone'> {
   const body = encryptPush(Buffer.from(JSON.stringify(payload)), sub.keys.p256dh, sub.keys.auth);
   const r = await fetch(sub.endpoint, {
     method: 'POST',
-    headers: { Authorization: vapidAuth(sub.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'normal' },
+    headers: { Authorization: vapidAuth(sub.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high' },
     body: new Uint8Array(body)
   });
   if (r.status === 404 || r.status === 410) return 'gone';
@@ -167,14 +169,78 @@ async function sendPush(sub: Sub, payload: object): Promise<true | 'gone'> {
   return true;
 }
 
-async function pushAll(r: Record_, payload: object): Promise<{ sent: number; subs: Sub[] }> {
+async function pushAll(r: Record_, payload: object): Promise<{ sent: number; subs: Sub[]; errors: string[] }> {
   let sent = 0;
+  const errors: string[] = [];
   const keep: Sub[] = [];
   for (const sub of r.subs) {
-    try { if ((await sendPush(sub, payload)) === true) { sent++; keep.push(sub); } }
-    catch (e) { keep.push(sub); if (!(e instanceof HttpError)) throw e; }
+    try {
+      if ((await sendPush(sub, payload)) === true) { sent++; keep.push(sub); }
+      else errors.push('Langganan satu perangkat sudah kedaluwarsa; aktifkan ulang notifikasi di HP itu.');
+    } catch (e) { keep.push(sub); errors.push(msgOf(e)); }
   }
-  return { sent, subs: keep };
+  return { sent, subs: keep, errors };
+}
+
+/* ---------- pengiriman harian ---------- */
+const LOG = KEY + ':log';
+const msgOf = (e: unknown) => (e instanceof Error ? e.message : 'Kesalahan tidak dikenal');
+interface RunLog { at: string; via: 'cron' | 'manual'; push: string; wa: string; errors: string[] }
+
+/** Push dan WhatsApp dikirim terpisah: kegagalan salah satu tidak membatalkan yang lain. Hasil dicatat untuk halaman Setelan. */
+async function runDaily(via: RunLog['via']): Promise<RunLog> {
+  const manual = via === 'manual';
+  const log: RunLog = { at: new Date().toISOString(), via, push: 'tidak aktif', wa: 'tidak aktif', errors: [] };
+  const today = todayJakarta();
+  const r = await load();
+  if (!r) log.errors.push('Jadwal belum pernah tersinkron ke server.');
+  else {
+    const next = { ...r };
+    if (r.subs.length) {
+      const p = pushPayload(r, today);
+      if (!manual && r.lastPush === today) log.push = 'sudah terkirim hari ini';
+      else if (!p) log.push = 'tidak ada tugas untuk diingatkan';
+      else {
+        const o = await pushAll(r, p);
+        next.subs = o.subs;
+        if (o.sent && !manual) next.lastPush = today;
+        log.push = `terkirim ke ${o.sent} dari ${r.subs.length} perangkat`;
+        log.errors.push(...o.errors);
+      }
+    }
+    // Uji manual hanya menguji push; WhatsApp punya tombol tes sendiri.
+    if (r.enabled && r.phone && !manual) {
+      const msg = compose(r, today);
+      if (r.lastSent === today) log.wa = 'sudah terkirim hari ini';
+      else if (!msg) log.wa = 'tidak ada tugas untuk diingatkan';
+      else {
+        try { await sendWA(r.phone, msg); next.lastSent = today; log.wa = 'terkirim'; }
+        catch (e) { log.wa = 'gagal'; log.errors.push(msgOf(e)); }
+      }
+    }
+    await save(next);
+  }
+  await redis(['SET', LOG + ':' + via, JSON.stringify(log)]);
+  return log;
+}
+
+async function status(endpoint: string) {
+  const out = {
+    cronSecret: !!env('CRON_SECRET'), vapid: !!(env('VAPID_PUBLIC_KEY') && env('VAPID_PRIVATE_KEY')),
+    production: env('VERCEL_ENV') === 'production', storage: false, storageError: '', synced: '', devices: 0, thisDevice: false,
+    items: 0, today: 0, lastCron: null as RunLog | null
+  };
+  try {
+    const r = await load();
+    out.storage = true;
+    if (r) {
+      const day = todayJakarta();
+      Object.assign(out, { synced: r.updatedAt, devices: r.subs.length, thisDevice: r.subs.some((x) => x.endpoint === endpoint), items: r.items.length, today: r.items.filter((x) => x.date === day).length });
+    }
+    const raw = await redis(['GET', LOG + ':cron']);
+    if (typeof raw === 'string') out.lastCron = JSON.parse(raw) as RunLog;
+  } catch (e) { out.storageError = msgOf(e); }
+  return out;
 }
 
 /* ---------- validasi input ---------- */
@@ -214,21 +280,7 @@ export default async function handler(req: Req, res: Res) {
       const cs = env('CRON_SECRET');
       if (!cs) throw new HttpError(500, 'CRON_SECRET belum diatur.');
       if (header(req, 'authorization') !== `Bearer ${cs}`) throw new HttpError(401, 'Tidak diizinkan.');
-      const r = await load();
-      const today = todayJakarta();
-      if (!r) return res.status(200).json({ ok: true, skipped: 'belum disinkron' });
-      const out: Record<string, unknown> = { ok: true };
-      let next = r;
-      if (r.enabled && r.phone && r.lastSent !== today) {
-        const msg = compose(r, today);
-        if (msg) { await sendWA(r.phone, msg); next = { ...next, lastSent: today }; out.wa = 'terkirim'; } else out.wa = 'tidak ada tugas';
-      }
-      if (r.subs.length && r.lastPush !== today) {
-        const p = pushPayload(r, today);
-        if (p) { const { sent, subs } = await pushAll(r, p); next = { ...next, subs, lastPush: sent ? today : r.lastPush }; out.push = `${sent} perangkat`; } else out.push = 'tidak ada tugas';
-      }
-      if (next !== r) await save(next);
-      return res.status(200).json(out);
+      return res.status(200).json(await runDaily('cron'));
     }
 
     if (req.method !== 'POST') throw new HttpError(405, 'Gunakan POST.');
@@ -247,6 +299,8 @@ export default async function handler(req: Req, res: Res) {
       await save({ enabled, phone, tomorrow: b.tomorrow === true, items: parseItems(b.items), updatedAt: new Date().toISOString(), lastSent: prev?.lastSent, lastPush: prev?.lastPush, subs });
       return res.status(200).json({ ok: true });
     }
+    if (action === 'status') return res.status(200).json(await status(str(b.endpoint, 600)));
+    if (action === 'runnow') return res.status(200).json(await runDaily('manual'));
     if (action === 'test') {
       await sendWA(str(b.phone, 30), '✅ *Sobat Cabe*\nPengingat WhatsApp berhasil tersambung. Tugas harian akan dikirim tiap pagi sekitar pukul 04.00 WIB.');
       return res.status(200).json({ ok: true });

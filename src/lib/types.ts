@@ -12,6 +12,7 @@ export interface Planting {
   capital?: number; // modal (Rp)
   sprayTanks?: number; // tangki 16 L per aplikasi spray (perkiraan, untuk daftar belanja)
   rolling?: boolean; // program rolling obat (default aktif)
+  fungiSpray?: boolean; // program fungisida spray tambahan (default mati: SOP Mas Udin hanya kocor)
   season?: 'auto' | 'hujan' | 'kemarau'; // menentukan program fungisida
   bercakFrom?: string; // YYYY-MM-DD mode darurat bercak daun diaktifkan
   createdAt: string;
@@ -51,6 +52,7 @@ export interface WaSettings {
   push: boolean; // notifikasi push aktif di perangkat ini
   pushSub?: { endpoint: string; keys: { p256dh: string; auth: string } };
   lastSync?: string;
+  syncError?: string; // sebab gagal sinkron terakhir
 }
 
 export interface Settings {

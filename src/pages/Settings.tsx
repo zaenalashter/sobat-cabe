@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { actions, useStore } from '../lib/store';
+import { actions, getState, useStore } from '../lib/store';
 import { CalendarExport, PageHead } from '../components';
 import { requestNotify } from '../lib/notify';
-import { sendPushTest, sendTest, syncReminders } from '../lib/reminders';
+import { getStatus, runDailyNow, sendPushTest, sendTest, syncReminders, type ServerStatus } from '../lib/reminders';
 import { pushSupported, subscribePush, unsubscribePush } from '../lib/push';
 import { setTheme, useTheme, type Theme } from '../lib/theme';
 
@@ -61,6 +61,7 @@ export default function SettingsPage() {
         </label>
         <button type="button" className="btn" disabled={!hasSecret || !!busy} onClick={() => run('sync', () => syncReminders(s), 'Jadwal tersinkron ke server.')}>{busy === 'sync' ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}</button>
         <NoteBox n={notes.sync ?? null} />
+        {w.syncError && <p className="callout warn">Sinkron terakhir gagal: {w.syncError} Selama ini gagal, pengingat harian tidak akan terkirim.</p>}
         {w.lastSync && <p className="muted small">Terakhir tersinkron: {new Date(w.lastSync).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
       </section>
 
@@ -72,7 +73,7 @@ export default function SettingsPage() {
         <label className="check-row">
           <input type="checkbox" checked={w.push} disabled={!hasSecret || !pushSupported() || !!busy} onChange={async (e) => {
             if (e.target.checked) {
-              await run('push', async () => { const sub = await subscribePush(); actions.patchWa({ push: true, pushSub: sub }); }, 'Notifikasi push aktif di perangkat ini. Coba tombol “Kirim notifikasi tes”.');
+              await run('push', async () => { const sub = await subscribePush(); actions.patchWa({ push: true, pushSub: sub }); await syncReminders(getState()); }, 'Notifikasi push aktif dan jadwal tersimpan di server.');
             } else {
               await unsubscribePush().catch(() => undefined);
               actions.patchWa({ push: false });
@@ -85,6 +86,8 @@ export default function SettingsPage() {
         <button type="button" className="btn" disabled={!w.push || !w.pushSub || !!busy} onClick={() => run('pushtest', () => sendPushTest(s), 'Notifikasi tes dikirim. Periksa layar HP Anda.')}>{busy === 'pushtest' ? 'Mengirim…' : 'Kirim notifikasi tes'}</button>
         <NoteBox n={notes.push ?? notes.pushtest ?? null} />
       </section>
+
+      <DailyCheck ready={hasSecret && w.push} />
 
       <section className="card form">
         <h3 className="sub">3 · WhatsApp</h3>
@@ -147,5 +150,46 @@ export default function SettingsPage() {
       </section>
       <p className="muted small center">Sobat Cabe 1.0 · berdasarkan Panduan Cabai Ori 212 Mas Udin, Edisi 3 (920 mdpl).<br />Patuhi label produk, gunakan APD, dan cocokkan dengan kondisi lahan Anda.</p>
     </>
+  );
+}
+
+/** Memeriksa jalur pengingat harian, yang lebih panjang daripada tombol tes push. */
+function DailyCheck({ ready }: { ready: boolean }) {
+  const [st, setSt] = useState<ServerStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [n, setN] = useState<Note>(null);
+  const act = async (fn: () => Promise<Note>) => {
+    setBusy(true); setN(null);
+    try { setN(await fn()); } catch (e) { setN({ ok: false, text: e instanceof Error ? e.message : 'Gagal' }); }
+    try { setSt(await getStatus(getState())); } catch (e) { setN((x) => x ?? { ok: false, text: e instanceof Error ? e.message : 'Gagal' }); }
+    setBusy(false);
+  };
+  const when = (iso: string) => new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+  const rows: [boolean, string, string][] = st ? [
+    [st.storage, 'Penyimpanan jadwal (Redis)', st.storageError || 'Tersambung'],
+    [st.cronSecret, 'CRON_SECRET', st.cronSecret ? 'Terisi' : 'Belum diisi di Vercel. Isi, lalu deploy ulang.'],
+    [st.vapid, 'Kunci push (VAPID)', st.vapid ? 'Terisi' : 'Belum lengkap di Vercel'],
+    [st.production, 'Deployment production', st.production ? 'Ya' : 'Bukan: jadwal otomatis Vercel hanya jalan di production'],
+    [st.thisDevice, 'HP ini terdaftar di server', st.thisDevice ? `Ya (${st.devices} perangkat)` : 'Belum. Matikan lalu aktifkan lagi notifikasi push.'],
+    [st.items > 0, 'Jadwal di server', st.items ? `${st.items} tugas, ${st.today} untuk hari ini` : 'Kosong'],
+    [!!st.lastCron && Date.now() - new Date(st.lastCron.at).getTime() < 26 * 3600000 && !st.lastCron.errors.length, 'Pengiriman otomatis terakhir',
+      st.lastCron ? `${when(st.lastCron.at)} · push ${st.lastCron.push}${st.lastCron.errors.length ? ' · ' + st.lastCron.errors.join('; ') : ''}` : 'Belum tercatat. Periksa lagi besok setelah pukul 05.00.']
+  ] : [];
+  return (
+    <section className="card form">
+      <h3 className="sub">Periksa pengingat harian</h3>
+      <p className="muted small">Tombol tes di atas hanya menguji pengiriman ke HP. Pengingat jam 4 pagi juga membutuhkan jadwal tersimpan di server dan cron yang aktif. Uji seluruh jalurnya di sini.</p>
+      <div className="row">
+        <button type="button" className="btn primary" disabled={!ready || busy} onClick={() => act(async () => {
+          const r = await runDailyNow();
+          return { ok: !r.errors.length && r.push.startsWith('terkirim'), text: `Push: ${r.push}.${r.errors.length ? ' ' + r.errors.join(' ') : ''}` };
+        })}>{busy ? 'Memeriksa…' : 'Uji pengingat harian'}</button>
+        <button type="button" className="btn" disabled={!ready || busy} onClick={() => act(async () => null)}>Periksa status</button>
+      </div>
+      {!ready && <p className="muted small">Isi kode rahasia dan aktifkan notifikasi push dulu.</p>}
+      <NoteBox n={n} />
+      {st && <ul className="checks">{rows.map(([ok, l, d]) => <li key={l} className={ok ? 'ok' : 'bad'}><b>{l}</b><span>{d}</span></li>)}</ul>}
+      <p className="muted small">Bila semua hijau tetapi tetap terlambat: di HP buka Setelan → Aplikasi → Chrome → Baterai → <b>Tidak dibatasi</b>. Pengiriman Vercel gratis terjadi antara 04.00 dan 04.59, dengan percobaan ulang 05.00–05.59.</p>
+    </section>
   );
 }

@@ -109,7 +109,7 @@ export default function PlantingDetail() {
                 <dt>Tangki spray/aplikasi</dt><dd>{p.sprayTanks ?? defSprayTanks(p.plants)} × 16 L</dd>
                 <dt>Tugas opsional</dt><dd>{p.includeSaran ? 'Disertakan' : 'Tidak'}</dd>
                 <dt>Rolling obat</dt><dd>{p.rolling === false ? 'Mati (SOP asli)' : 'Aktif'}</dd>
-                <dt>Musim</dt><dd>{{ auto: 'Otomatis', hujan: 'Hujan', kemarau: 'Kemarau' }[p.season ?? 'auto']}</dd>
+                <dt>Fungisida spray</dt><dd>{p.fungiSpray ? 'Ditambahkan' : 'Tidak (sesuai SOP)'}</dd>
               </dl>
               <div className="row">
                 <button className="btn" onClick={() => setEditing(true)}>Ubah data</button>

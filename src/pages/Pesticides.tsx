@@ -18,7 +18,7 @@ export default function Pesticides() {
   const go = (t: Tab) => setQ(t === 'rolling' ? {} : { tab: t }, { replace: true });
   return (
     <>
-      <PageHead back={{ to: '/panduan', label: 'Panduan' }} kicker="Metode Mas Udin · anti-resistensi" title="Obat & rolling" />
+      <PageHead back={{ to: '/panduan', label: 'Panduan' }} kicker="SOP Mas Udin + saran tambahan" title="Obat & rolling" />
       <div className="tabs" role="tablist">
         {TABS.map(([t, l]) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => go(t)}>{l}</button>
@@ -65,6 +65,14 @@ function RollingTab() {
 
   return (
     <>
+      <section className="card accent">
+        <div className="lab">Mana yang dari Mas Udin?</div>
+        <ul className="prose-list">
+          <li><b>SOP beliau:</b> abamektin + asam amino tiap 4 hari (15–45 HST); fungisida <b>dikocor</b> sehari setelah susulan, tidak disemprot; Cal-Ha dan Vitaron SL di-rolling.</li>
+          <li><b>Saran tambahan:</b> urutan rolling insektisida di bawah. Tujuannya mencegah hama kebal. Belum pernah diuji sebagai satu paket di lahan Mas Udin.</li>
+        </ul>
+        <a className="link" href="https://mitrabertani.com/artikel/detail/Belajar-Budidaya-Cabai-dari-Seorang-Master-Cabai" target="_blank" rel="noreferrer">Baca wawancaranya ›</a>
+      </section>
       {p ? (
         <section className="card">
           {picker}
@@ -78,14 +86,18 @@ function RollingTab() {
               <span>Rolling {rollingOn(p) ? 'aktif' : 'mati'}</span>
             </label>
           </div>
-          <div className="seg small-seg" role="radiogroup" aria-label="Musim">
+          <label className="switch sw-row">
+            <input type="checkbox" checked={!!p.fungiSpray} disabled={!rollingOn(p)} onChange={(e) => actions.updatePlanting(p.id, { fungiSpray: e.target.checked })} />
+            <span>Tambah fungisida spray (di luar SOP)</span>
+          </label>
+          {p.fungiSpray && rollingOn(p) && <><div className="seg small-seg" role="radiogroup" aria-label="Musim">
             {(['auto', 'hujan', 'kemarau'] as Season[]).map((v) => (
               <button key={v} className={(p.season ?? 'auto') === v ? 'on' : ''} onClick={() => actions.updatePlanting(p.id, { season: v })}>
                 {{ auto: 'Otomatis', hujan: 'Hujan', kemarau: 'Kemarau' }[v]}
               </button>
             ))}
           </div>
-          <p className="muted small">{SEASON_LABEL[p.season ?? 'auto']} · hari ini terhitung <b>{isWet(today, p.season ?? 'auto') ? 'musim hujan' : 'musim kemarau'}</b>. Musim hujan menambah fungisida kontak tiap spray generatif dan sistemik tiap 12 hari.</p>
+          <p className="muted small">{SEASON_LABEL[p.season ?? 'auto']} · hari ini terhitung <b>{isWet(today, p.season ?? 'auto') ? 'musim hujan' : 'musim kemarau'}</b>. Musim hujan menambah fungisida kontak tiap spray generatif dan sistemik tiap 12 hari.</p></>}
           {p.bercakFrom && addDays(p.bercakFrom, BERCAK_DAYS) >= today && (
             <p className="callout warn">Mode bercak daun aktif sejak {fmt(p.bercakFrom, { day: 'numeric', month: 'short' })}: nutrisi daun dihentikan sementara.</p>
           )}
@@ -118,7 +130,8 @@ function RollingTab() {
         {INS_ROT.map((sl, k) => <SlotCard key={sl.code} n={k + 1} sl={sl} when={pairs(k)} />)}
       </div>
 
-      <h2 className="sec">Fungisida spray</h2>
+      <h2 className="sec">Fungisida spray (pilihan tambahan)</h2>
+      <p className="muted small">Mati secara bawaan. Pertimbangkan bila penyakit sering muncul di lahan Anda walau sudah dikocor.</p>
       <div className="table-wrap fit">
         <table>
           <thead><tr><th>Fase</th><th>Musim hujan</th><th>Kemarau</th></tr></thead>
@@ -139,7 +152,7 @@ function RollingTab() {
           {SYS_ROT.map((sl, k) => <SlotCard key={sl.code} n={k + 1} sl={sl} />)}
         </div>
       </div>
-      <p className="callout info">Program ini memakai bahan aktif dari SOP Mas Udin (abamektin, mankozeb, Cabrio Top) sebagai jangkar, lalu ditambah golongan berbeda agar hama & jamur tidak kebal. Tugas yang berasal dari rolling ditandai lencana <b>SARAN</b>.</p>
+      <p className="callout info">Tugas yang berasal dari rolling ditandai lencana <b>SARAN</b>.</p>
     </>
   );
 }
@@ -214,7 +227,7 @@ function ActivesTab({ initial }: { initial: Target | null }) {
         </details>
       ))}
       {!list.length && <p className="muted center">Tidak ada bahan aktif yang cocok.</p>}
-      <p className="callout">Dosis adalah kisaran umum label untuk formulasi yang disebut. <b>Label kemasan Anda selalu yang berlaku</b>, termasuk interval aman panen. Merek hanya contoh; yang penting bahan aktif & kodenya.</p>
+      <p className="callout">Dosis dan merek adalah kisaran umum, belum dicocokkan satu per satu dengan label terdaftar. <b>Label kemasan Anda selalu yang berlaku</b>, termasuk interval aman panen. Merek hanya contoh; yang penting bahan aktif & kodenya.</p>
     </>
   );
 }
@@ -231,9 +244,9 @@ function BercakTab() {
   return (
     <>
       <section className="card accent">
-        <div className="lab">Arahan Mas Udin</div>
-        <h3 className="quote">“Atasi bercak daun: stop nutrisi, kendalikan dengan fungisida.”</h3>
-        <p className="muted small">Dari reel @udinprof (10 Juli 2026). Nutrisi daun yang disemprot ke daun basah ikut menjadi makanan jamur, sehingga bercak makin cepat menyebar. Isi video tidak dapat dibaca tanpa login, jadi bahan aktif di bawah disusun dari panduan dan golongan FRAC yang tepat, bukan kutipan video.</p>
+        <div className="lab">Judul reel Mas Udin</div>
+        <h3 className="quote">“Atasi bercak daun stop nutrisi kendalikan dengan ini”</h3>
+        <p className="muted small">Dari reel @udinprof (10 Juli 2026). Obat yang dimaksud ada di dalam video dan belum diketahui. Langkah dan bahan aktif di bawah adalah saran tambahan, bukan resep beliau.</p>
       </section>
 
       <h2 className="sec">Langkah 12 hari</h2>
@@ -296,7 +309,7 @@ function RulesTab() {
       <h2 className="sec">Urutan campur di tangki</h2>
       <ol className="steps">{MIX_ORDER.map((m) => <li key={m}>{m}</li>)}</ol>
       <p className="callout warn">APD wajib: masker, sarung tangan, lengan panjang, sepatu bot. Jangan menyemprot melawan angin, saat terik di atas jam 10, atau menjelang hujan. Kemasan bekas dibilas 3 kali dan dirusak, jangan dipakai ulang.</p>
-      <p className="muted small">Sumber: SOP & wawancara Mas Udin (Mitra Bertani), klasifikasi cara kerja IRAC & FRAC, pernyataan IRAC tentang campuran insektisida (2023), monografi pestisida cabai Kementan, laporan resistensi antraknosa terhadap FRAC 1 dan 11 di Indonesia.</p>
+      <p className="muted small">Sumber: wawancara Pak Syarifudin di Mitra Bertani (2022), artikel petani lain di Mitra Bertani, pernyataan IRAC tentang campuran insektisida (2023), uji insektisida Thrips parvispinus (Insects 2024), dan ringkasan penelitian ketahanan Colletotrichum di Indonesia. Aturan 2 spray per kode adalah pendekatan praktis penyusun.</p>
     </>
   );
 }
