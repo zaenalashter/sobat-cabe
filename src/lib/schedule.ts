@@ -8,8 +8,8 @@ export const CAT: Record<Category, { label: string; color: string }> = {
   tanam: { label: 'Tanam', color: '#1f3a2e' },
   kocor: { label: 'Kocor akar', color: '#4f7c45' },
   susulan: { label: 'Pupuk susulan', color: '#c08a2b' },
-  fungisida: { label: 'Fungisida kocor', color: '#a8332a' },
-  spray: { label: 'Spray daun', color: '#2c5a8a' },
+  fungisida: { label: 'Kocor fungisida', color: '#a8332a' },
+  spray: { label: 'Semprot daun', color: '#2c5a8a' },
   perawatan: { label: 'Perawatan', color: '#7a6a3a' },
   panen: { label: 'Panen', color: '#a8332a' }
 };
@@ -276,5 +276,9 @@ export function stageOf(hst: number): string {
   if (hst < 95) return 'Generatif (berbunga & berbuah)';
   return 'Masa panen';
 }
+
+/** Tahap tanaman untuk penunjuk umur (batas = HST awal tahap). */
+export const STAGES: [number, string][] = [[-99, 'Siap lahan'], [0, 'Akar'], [15, 'Daun'], [45, 'Bunga & buah'], [95, 'Panen']];
+export const ageText = (hst: number) => (hst < 0 ? `${-hst} hari sebelum tanam` : hst === 0 ? 'Hari tanam' : `Umur ${hst} hari`);
 
 export const hstNow = (p: Planting, today = todayISO()) => diffDays(today, p.plantDate);

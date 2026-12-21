@@ -1,9 +1,9 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { actions, useStore } from '../lib/store';
-import { hstNow, stageOf } from '../lib/schedule';
+import { ageText, hstNow } from '../lib/schedule';
 import { addDays, fmt, todayISO } from '../lib/date';
-import { Empty, PageHead } from '../components';
+import { Empty, PageHead, Stages } from '../components';
 import type { Planting, Variety } from '../lib/types';
 
 export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
@@ -43,7 +43,7 @@ export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
           </button>
         ))}
       </div>
-      <label>Tanggal tanam (0 HST)
+      <label>Tanggal tanam
         <input type="date" value={plantDate} onChange={(e) => setPlantDate(e.target.value)} required />
       </label>
       <div className="chips tight">
@@ -123,9 +123,9 @@ export default function Plantings() {
         const hst = hstNow(p, today);
         return (
           <Link key={p.id} to={`/lahan/${p.id}`} className="plot">
-            <div className="plot-top"><b>{p.name}</b><span className="pill">{hst < 0 ? `H${hst}` : `${hst} HST`}</span></div>
+            <div className="plot-top"><b>{p.name}</b><span className="pill">{ageText(hst)}</span></div>
             <div className="muted">Tanam {fmt(p.plantDate)} · {p.variety === 'rawit' ? 'Rawit' : 'Keriting'} · {p.plants.toLocaleString('id-ID')} tanaman</div>
-            <div className="muted small">{stageOf(hst)}</div>
+            <Stages hst={hst} />
           </Link>
         );
       })}

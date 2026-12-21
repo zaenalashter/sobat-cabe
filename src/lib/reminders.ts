@@ -36,7 +36,7 @@ async function call<T = unknown>(action: 'sync' | 'test' | 'pushtest' | 'status'
 export async function syncReminders(s: AppState) {
   const w = s.settings.wa;
   try { await call('sync', w.secret, {
-    enabled: w.enabled, phone: w.phone, tomorrow: w.tomorrow,
+    enabled: w.enabled, phone: w.phone, tomorrow: w.tomorrow, hour: w.hour,
     push: { enabled: w.push, subscription: w.pushSub },
     items: w.enabled || w.push ? buildItems(s) : []
   }); } catch (e) { actions.patchWa({ syncError: e instanceof Error ? e.message : 'Gagal' }); throw e; }
@@ -48,7 +48,7 @@ export const sendPushTest = (s: AppState) => call<void>('pushtest', s.settings.w
 export interface RunLog { at: string; via: 'cron' | 'manual'; push: string; wa: string; errors: string[] }
 export interface ServerStatus {
   cronSecret: boolean; vapid: boolean; production: boolean; storage: boolean; storageError: string; synced: string;
-  devices: number; thisDevice: boolean; items: number; today: number; lastCron: RunLog | null;
+  devices: number; thisDevice: boolean; items: number; today: number; lastCron: RunLog | null; lastTick: string;
 }
 export const getStatus = (s: AppState) => call<ServerStatus>('status', s.settings.wa.secret, { endpoint: s.settings.wa.pushSub?.endpoint ?? '' });
 /** Sinkron, lalu jalankan jalur pengingat harian yang sama dengan cron. */
@@ -73,5 +73,5 @@ export function useAutoSync() {
     if (!w.secret || (!w.enabled && !w.push && !w.lastSync)) return;
     const t = setTimeout(() => { syncReminders(latest.current).catch(() => undefined); }, 1500);
     return () => clearTimeout(t);
-  }, [s.plantings, s.done, s.settings.endHst, w.enabled, w.push, w.pushSub?.endpoint, w.phone, w.secret, w.tomorrow]);
+  }, [s.plantings, s.done, s.settings.endHst, w.enabled, w.push, w.pushSub?.endpoint, w.phone, w.secret, w.tomorrow, w.hour]);
 }

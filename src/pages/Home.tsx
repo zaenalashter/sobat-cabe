@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useMemo } from 'react';
 import { useStore } from '../lib/store';
-import { buildSchedule, doneKey, hstNow, stageOf } from '../lib/schedule';
-import { addDays, diffDays, fmt, fmtShort, relative, todayISO } from '../lib/date';
-import { Code, Empty, PageHead, Section, TaskCard, Tools, toggleTask } from '../components';
-import type { Planting, Task } from '../lib/types';
+import { ageText, buildSchedule, doneKey, hstNow } from '../lib/schedule';
+import { addDays, diffDays, fmt, relative, todayISO } from '../lib/date';
+import { Empty, Fold, LateHelp, PageHead, Section, Stages, TaskCard, Tools, toggleTask } from '../components';
+import type { Task } from '../lib/types';
 import { BERCAK_DAYS } from '../lib/rolling';
 
 interface Item { pid: string; pname: string; t: Task; done: boolean }
@@ -44,78 +44,45 @@ export default function Home() {
       showDate={i.t.date !== today} onToggle={() => toggleTask(i.pid, i.t, i.done, today)} />
   );
 
+  const lateKeys = late.map((i) => doneKey(i.pid, i.t.key));
+  const bercak = rows.filter(({ p }) => p.bercakFrom && addDays(p.bercakFrom, BERCAK_DAYS) >= today);
+
   return (
     <>
-      <PageHead kicker={fmt(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} title="Hari ini" />
+      <PageHead kicker={fmt(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} title={pending ? `${pending} tugas hari ini` : now.length ? 'Tugas hari ini selesai' : 'Tidak ada tugas hari ini'}>
+        {now.length > 0 && <div className="hero-bar"><div className="bar"><i style={{ width: `${(doneN / now.length) * 100}%` }} /></div><span>{doneN}/{now.length} selesai</span></div>}
+      </PageHead>
 
-      <section className="summary">
-        {now.length ? (
-          <>
-            <div className="sum-row">
-              <div><div className="sum-num">{pending}</div><div className="sum-lab">{pending ? 'tugas tersisa' : 'semua selesai 🎉'}</div></div>
-              {late.length > 0 && <span className="late-tag">{late.length} terlambat</span>}
-            </div>
-            <div className="bar"><i style={{ width: `${(doneN / now.length) * 100}%` }} /></div>
-            <div className="muted small">{doneN} dari {now.length} tugas hari ini selesai</div>
-          </>
-        ) : (
-          <>
-            <div className="sum-lab strong">Tidak ada jadwal hari ini</div>
-            {late.length > 0 && <span className="late-tag">{late.length} tugas terlambat</span>}
-            {next && <div className="muted small">Berikutnya: <b>{next.t.title}</b> · {fmt(next.t.date, { weekday: 'long', day: 'numeric', month: 'short' })}</div>}
-          </>
-        )}
-      </section>
+      {bercak.map(({ p }) => <Link key={p.id} to="/obat?tab=bercak" className="ns-alert">Mode bercak daun aktif di {p.name}. Jangan semprot nutrisi dulu ›</Link>)}
 
-      <div className={'hscroll' + (rows.length === 1 ? ' one' : '')}>
-        {rows.map(({ p, tasks }) => {
-          const hst = hstNow(p, today);
-          const total = tasks.filter((t) => !t.optional).length;
-          const done = tasks.filter((t) => s.done[doneKey(p.id, t.key)]).length;
-          return (
-            <Link key={p.id} to={`/lahan/${p.id}`} className="plot">
-              <div className="plot-top"><b>{p.name}</b><span className="pill">{hst < 0 ? `H${hst}` : `${hst} HST`}</span></div>
-              <div className="muted small">{stageOf(hst)} · {p.plants.toLocaleString('id-ID')} tanaman</div>
-              <div className="bar"><i style={{ width: `${Math.min(100, (done / total) * 100)}%` }} /></div>
-              <div className="muted small">{done}/{total} tugas selesai</div>
-            </Link>
-          );
-        })}
-      </div>
+      {now.map(card)}
+      {!now.length && next && <Section title={`Berikutnya · ${relative(next.t.date, today)}`}>{card(next)}</Section>}
 
-      <NextSpray rows={rows} today={today} done={s.done} />
-      <Tools />
-
-      {late.length > 0 && <Section title="Terlambat" count={late.length} tone="late">{late.map(card)}</Section>}
-      {now.length > 0 && <Section title="Hari ini" count={pending}>{now.map(card)}</Section>}
-      {tomorrow.length > 0 && <Section title="Besok" count={tomorrow.length}>{tomorrow.map(card)}</Section>}
-      {week.length > 0 && <Section title="Minggu ini" count={week.length}>{week.map(card)}</Section>}
-      {!late.length && !now.length && !tomorrow.length && !week.length && <Empty>Tidak ada jadwal dalam 7 hari ke depan.</Empty>}
-    </>
-  );
-}
-
-/** Kartu ringkas: isi tangki spray berikutnya menurut program rolling. */
-function NextSpray({ rows, today, done }: { rows: { p: Planting; tasks: Task[] }[]; today: string; done: Record<string, string> }) {
-  const cand = rows
-    .map(({ p, tasks }) => ({ p, t: tasks.find((t) => t.rot && t.cat === 'spray' && t.date >= today && !done[doneKey(p.id, t.key)]) }))
-    .filter((x): x is { p: Planting; t: Task } => !!x.t)
-    .sort((a, b) => a.t.date.localeCompare(b.t.date))[0];
-  const bercak = rows.find(({ p }) => p.bercakFrom && addDays(p.bercakFrom, BERCAK_DAYS) >= today);
-  if (!cand && !bercak) return null;
-  return (
-    <Link to="/obat" className="next-spray">
-      <div className="ns-head">
-        <span className="lab">Spray berikutnya{rows.length > 1 && cand ? ` · ${cand.p.name}` : ''}</span>
-        {cand && <span className="muted small">{cand.t.date === today ? 'Hari ini' : relative(cand.t.date, today)} · {fmtShort(cand.t.date)}</span>}
-      </div>
-      {cand && (
-        <>
-          <div className="codes">{[cand.t.rot!.ins, cand.t.rot!.sys, cand.t.rot!.con].filter(Boolean).map((c) => <Code key={c} c={c!} />)}</div>
-          <div className="ns-items">{(cand.t.items.find((i) => i.startsWith('Per 16 L')) ?? cand.t.items[0]).replace(/^Per 16 L air: /, '')}</div>
-        </>
+      {late.length > 0 && (
+        <Fold tone="late" title={`${late.length} tugas terlewat`} sub="Ketuk untuk memeriksa">
+          <LateHelp keys={lateKeys} today={today} />
+          {late.map(card)}
+        </Fold>
       )}
-      {bercak && <div className="ns-alert">Mode bercak daun aktif di {bercak.p.name}: nutrisi daun dihentikan sementara</div>}
-    </Link>
+      {now.length > 0 && tomorrow.length > 0 && <Section title="Besok" count={tomorrow.length}>{tomorrow.map(card)}</Section>}
+      {(() => {
+        const list = (now.length ? week : [...tomorrow, ...week]).filter((i) => now.length || i !== next);
+        return list.length > 0 && <Fold title="7 hari ke depan" sub={`${list.length} tugas lagi`}>{list.map(card)}</Fold>;
+      })()}
+
+      <h2 className="sec">Lahan saya</h2>
+      {rows.map(({ p }) => {
+        const hst = hstNow(p, today);
+        return (
+          <Link key={p.id} to={`/lahan/${p.id}`} className="plot">
+            <div className="plot-top"><b>{p.name}</b><span className="pill">{ageText(hst)}</span></div>
+            <Stages hst={hst} />
+          </Link>
+        );
+      })}
+
+      <h2 className="sec">Bantuan</h2>
+      <Tools />
+    </>
   );
 }

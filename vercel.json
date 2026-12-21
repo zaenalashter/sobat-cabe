@@ -1,8 +1,30 @@
 {
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "crons": [
-    { "path": "/api/wa?action=cron", "schedule": "0 21 * * *" },
-    { "path": "/api/wa?action=cron&retry=1", "schedule": "0 22 * * *" }
+    { "path": "/api/wa?action=cron&jam=0", "schedule": "0 17 * * *" },
+    { "path": "/api/wa?action=cron&jam=1", "schedule": "0 18 * * *" },
+    { "path": "/api/wa?action=cron&jam=2", "schedule": "0 19 * * *" },
+    { "path": "/api/wa?action=cron&jam=3", "schedule": "0 20 * * *" },
+    { "path": "/api/wa?action=cron&jam=4", "schedule": "0 21 * * *" },
+    { "path": "/api/wa?action=cron&jam=5", "schedule": "0 22 * * *" },
+    { "path": "/api/wa?action=cron&jam=6", "schedule": "0 23 * * *" },
+    { "path": "/api/wa?action=cron&jam=7", "schedule": "0 0 * * *" },
+    { "path": "/api/wa?action=cron&jam=8", "schedule": "0 1 * * *" },
+    { "path": "/api/wa?action=cron&jam=9", "schedule": "0 2 * * *" },
+    { "path": "/api/wa?action=cron&jam=10", "schedule": "0 3 * * *" },
+    { "path": "/api/wa?action=cron&jam=11", "schedule": "0 4 * * *" },
+    { "path": "/api/wa?action=cron&jam=12", "schedule": "0 5 * * *" },
+    { "path": "/api/wa?action=cron&jam=13", "schedule": "0 6 * * *" },
+    { "path": "/api/wa?action=cron&jam=14", "schedule": "0 7 * * *" },
+    { "path": "/api/wa?action=cron&jam=15", "schedule": "0 8 * * *" },
+    { "path": "/api/wa?action=cron&jam=16", "schedule": "0 9 * * *" },
+    { "path": "/api/wa?action=cron&jam=17", "schedule": "0 10 * * *" },
+    { "path": "/api/wa?action=cron&jam=18", "schedule": "0 11 * * *" },
+    { "path": "/api/wa?action=cron&jam=19", "schedule": "0 12 * * *" },
+    { "path": "/api/wa?action=cron&jam=20", "schedule": "0 13 * * *" },
+    { "path": "/api/wa?action=cron&jam=21", "schedule": "0 14 * * *" },
+    { "path": "/api/wa?action=cron&jam=22", "schedule": "0 15 * * *" },
+    { "path": "/api/wa?action=cron&jam=23", "schedule": "0 16 * * *" }
   ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }

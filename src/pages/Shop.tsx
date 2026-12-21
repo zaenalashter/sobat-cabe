@@ -68,14 +68,14 @@ function ShopList({ products, pid, setPid, onBuy }: {
         </select>
       )}
       <section className="hero-card">
-        <div className="muted small">Estimasi bahan satu musim · {nf(p.plants)} tanaman</div>
+        <div className="muted small">{missing ? `Baru sebagian: ${rows.length - missing} dari ${rows.length} bahan sudah ada harganya` : `Perkiraan biaya bahan satu musim · ${nf(p.plants)} tanaman`}</div>
         <div className="big-num">{rp(total)}</div>
         <div className="stats">
           <div><b>{rp(spent)}</b><span>sudah dibelanjakan</span></div>
           <div><b>{p.capital ? rp(p.capital) : '—'}</b><span>modal</span></div>
           <div><b>{boughtN}/{rows.length + manual.length}</b><span>item terbeli</span></div>
         </div>
-        {missing > 0 && <p className="note-soft">{missing} bahan belum punya harga, jadi belum masuk estimasi. Catat harga di tab Harga atau Catatan.</p>}
+        {missing > 0 && <p className="note-soft">Biaya sebenarnya lebih besar. Isi {missing} harga lagi di tab Harga agar totalnya lengkap.</p>}
       </section>
       <p className="muted small">Jumlah dihitung dari jadwal & dosis SOP. Spray memakai <b>{p.sprayTanks ?? Math.max(1, Math.round(p.plants / 300))} tangki 16 L</b> per aplikasi (perkiraan; ubah di Info lahan). 1 sdm serbuk ≈ 12,5 g.</p>
 

@@ -49,6 +49,7 @@ export interface WaSettings {
   phone: string;
   secret: string; // kode rahasia (APP_SECRET di server)
   tomorrow: boolean; // sertakan tugas besok
+  hour: number; // jam pengingat harian (WIB)
   push: boolean; // notifikasi push aktif di perangkat ini
   pushSub?: { endpoint: string; keys: { p256dh: string; auth: string } };
   lastSync?: string;

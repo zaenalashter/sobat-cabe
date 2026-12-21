@@ -2,17 +2,17 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { isDarkNow, setTheme, useTheme } from './lib/theme';
 import type { Planting, Source, Task } from './lib/types';
-import { CAT } from './lib/schedule';
+import { CAT, STAGES, ageText } from './lib/schedule';
 import type { Block } from './data/guide';
-import { fmtShort, relative } from './lib/date';
+import { diffDays, fmtShort } from './lib/date';
 import { actions, useStore } from './lib/store';
 import { buildICS, downloadICS } from './lib/ics';
 import { dismissToast, toast, useToast } from './lib/toast';
 import { codeTone } from './data/actives';
 
 const SRC: Record<Source, { label: string; cls: string }> = {
-  SOP: { label: 'SOP ASLI', cls: 'b-sop' },
-  SARAN: { label: 'SARAN', cls: 'b-saran' },
+  SOP: { label: 'SOP MAS UDIN', cls: 'b-sop' },
+  SARAN: { label: 'SARAN TAMBAHAN', cls: 'b-saran' },
   '920': { label: '920 MDPL', cls: 'b-920' }
 };
 
@@ -53,46 +53,101 @@ export const Icon = ({ n }: { n: keyof typeof ICONS }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={ICONS[n]} /></svg>
 );
 
+/** Judul sederhana untuk ditampilkan (judul asli tetap dipakai di hitungan & kalender). */
+export const plainTitle = (t: Task) => t.title.replace(/^Spray (vegetatif|generatif) · /, 'Semprot ').replace(/^Spray /, 'Semprot ').replace(/^Fungisida kocor/, 'Kocor fungisida').replace(/ · /g, ' + ');
+
+/** Pisahkan takaran per tangki dari langkah kerja agar mudah dibaca. */
+function mixOf(t: Task) {
+  const i = t.items.findIndex((x) => /^Per \d+ L air: /.test(x));
+  if (i < 0) return null;
+  const vol = /^Per (\d+) L/.exec(t.items[i])![1];
+  const extra = t.items.filter((x) => x.startsWith('+ '));
+  const fung = t.items.filter((x) => /^Fungisida (kontak|sistemik) \(/.test(x));
+  const parts = [...t.items[i].replace(/^Per \d+ L air: /, '').split(' + '), ...extra.map((x) => x.slice(2)), ...fung.map((x) => x.replace(/^[^:]+: /, ''))];
+  return { vol, parts, rest: t.items.filter((x, k) => k !== i && !extra.includes(x) && !fung.includes(x)) };
+}
+
 export function TaskCard({
   task, done, onToggle, planting, today, showDate = true
 }: { task: Task; done: boolean; onToggle: () => void; planting?: string; today: string; showDate?: boolean }) {
   const [open, setOpen] = useState(false);
   const c = CAT[task.cat];
   const overdue = !done && task.date < today;
+  const mix = mixOf(task);
+  const steps = mix ? mix.rest : task.items;
   return (
     <article className={'task' + (done ? ' done' : '') + (overdue ? ' late' : '')} style={{ ['--c' as string]: c.color }}>
       <div className="task-row">
-        <button className="check" onClick={onToggle} aria-label={done ? 'Tandai belum selesai' : 'Tandai selesai'} aria-pressed={done}>
+        <button className="check" onClick={onToggle} aria-label={`${done ? 'Batalkan selesai' : 'Tandai selesai'}: ${plainTitle(task)}`} aria-pressed={done}>
           {done ? '✓' : ''}
         </button>
         <button className="task-main" onClick={() => setOpen(!open)} aria-expanded={open}>
           <div className="task-meta">
             <span className="chip">{c.label}</span>
-            <span>{task.hst < 0 ? `H${task.hst}` : `${task.hst} HST`}</span>
-            {showDate && <span>· {fmtShort(task.date)}</span>}
-            {overdue && <span className="late-tag">terlambat {relative(task.date, today).replace(' lalu', '')}</span>}
+            {task.optional && <span className="opt">boleh dilewati</span>}
+            {planting && <span>{planting}</span>}
           </div>
-          <div className="task-title">{task.title}</div>
-          {task.rot && (
-            <div className="codes">
-              {[task.rot.ins, task.rot.sys, task.rot.con].filter(Boolean).map((c) => <Code key={c} c={c!} />)}
-            </div>
+          <div className="task-title">{plainTitle(task).replace(' (opsional)', '')}</div>
+          {(showDate || overdue) && (
+            <div className="task-when">{showDate && fmtShort(task.date)}{overdue && <span className="late-tag">lewat {diffDays(today, task.date)} hari</span>}</div>
           )}
-          {planting && <div className="task-sub">{planting} · {task.method}</div>}
-          {!planting && <div className="task-sub">{task.method}</div>}
+          {!open && <div className="task-dose">{mix ? <><b>1 tangki {mix.vol} L:</b> {mix.parts.join(' + ')}</> : task.items[0]}</div>}
+          <span className="task-more">{open ? 'Tutup' : 'Lihat cara'} <i aria-hidden>{open ? '▴' : '▾'}</i></span>
         </button>
       </div>
       {open && (
         <div className="task-body">
-          <ul>{task.items.map((i, k) => <li key={k}>{i}</li>)}</ul>
+          {mix && (
+            <div className="mix">
+              <div className="mix-h">Campuran 1 tangki ({mix.vol} L air)</div>
+              <ul>{mix.parts.map((x) => <li key={x}>{x}</li>)}</ul>
+            </div>
+          )}
+          {steps.length > 0 && <><div className="mix-h">Cara mengerjakan</div><ol className="how">{steps.map((i, k) => <li key={k}>{i}</li>)}</ol></>}
+          <p className="muted small">{task.method} · {ageText(task.hst)}</p>
           {task.note && <p className="task-note">{task.note}</p>}
           <div className="badges">
             {task.sources.map((s) => <Badge key={s} s={s} />)}
-            {task.rot && <Link to="/obat" className="link more">Obat & rolling ›</Link>}
+            {task.rot && [task.rot.ins, task.rot.sys, task.rot.con].filter(Boolean).map((c) => <Code key={c} c={c!} />)}
+            {task.rot && <Link to="/obat" className="link more">Tentang obatnya ›</Link>}
           </div>
         </div>
       )}
     </article>
+  );
+}
+
+/** Bagian yang bisa dibuka-tutup. */
+export function Fold({ title, sub, open, tone, children }: { title: string; sub?: ReactNode; open?: boolean; tone?: 'late'; children: ReactNode }) {
+  const [initial] = useState(open); // hanya keadaan awal, agar tidak menutup sendiri saat pengguna mengetik
+  return (
+    <details className={'fold' + (tone ? ' ' + tone : '')} open={initial}>
+      <summary><span className="grow"><b>{title}</b>{sub && <small>{sub}</small>}</span><span className="fold-i" aria-hidden><Icon n="chev" /></span></summary>
+      <div className="fold-body">{children}</div>
+    </details>
+  );
+}
+
+/** Tandai semua tugas terlewat sebagai sudah dikerjakan (bisa diurungkan). */
+export function LateHelp({ keys, today }: { keys: string[]; today: string }) {
+  return (
+    <div className="late-help">
+      <p className="small">Sudah dikerjakan tetapi belum dicentang? Tandai sekaligus. Kalau memang terlewat, jangan mendobel semprotan; lanjutkan ke jadwal terdekat.</p>
+      <button className="btn" onClick={() => {
+        actions.setDone(keys, today);
+        toast(`${keys.length} tugas ditandai selesai`, { label: 'Urungkan', run: () => actions.setDone(keys, null) });
+      }}>Tandai semua sudah dikerjakan</button>
+    </div>
+  );
+}
+
+/** Penunjuk tahap tanaman. */
+export function Stages({ hst }: { hst: number }) {
+  const cur = STAGES.reduce((a, [from], i) => (hst >= from ? i : a), 0);
+  return (
+    <ol className="stages" aria-label={`Tahap: ${STAGES[cur][1]}`}>
+      {STAGES.map(([, l], i) => <li key={l} className={i < cur ? 'past' : i === cur ? 'cur' : ''}>{l}</li>)}
+    </ol>
   );
 }
 
@@ -125,10 +180,10 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
 }
 
 const TOOLS: { to: string; icon: keyof typeof ICONS; title: string; sub: string }[] = [
-  { to: '/obat', icon: 'flask', title: 'Obat & rolling', sub: 'Bahan aktif & rotasi' },
-  { to: '/diagnosa', icon: 'stetho', title: 'Diagnosa', sub: 'Gejala → tindakan' },
-  { to: '/obat?tab=bercak', icon: 'alert', title: 'Bercak daun', sub: 'Stop nutrisi, fungisida' },
-  { to: '/kalkulator', icon: 'calc', title: 'Kalkulator', sub: 'Larutan & pupuk' }
+  { to: '/obat', icon: 'flask', title: 'Obat', sub: 'Pilihan & giliran' },
+  { to: '/diagnosa', icon: 'stetho', title: 'Tanaman sakit?', sub: 'Cari dari gejalanya' },
+  { to: '/obat?tab=bercak', icon: 'alert', title: 'Bercak daun', sub: 'Langkah 12 hari' },
+  { to: '/kalkulator', icon: 'calc', title: 'Hitung takaran', sub: 'Larutan & pupuk' }
 ];
 
 /** Kisi pintasan alat bantu. */
@@ -150,7 +205,7 @@ export const Empty =({ children }: { children: ReactNode }) => <div className="e
 /** Centang tugas + notifikasi "Urungkan" agar tidak khawatir salah tekan. */
 export function toggleTask(pid: string, t: Task, wasDone: boolean, today: string) {
   actions.toggleDone(pid, t.key, today);
-  if (!wasDone) toast(`Selesai: ${t.title}`, { label: 'Urungkan', run: () => actions.toggleDone(pid, t.key, today) });
+  if (!wasDone) toast(`Selesai: ${plainTitle(t)}`, { label: 'Urungkan', run: () => actions.toggleDone(pid, t.key, today) });
 }
 
 export function Toaster() {

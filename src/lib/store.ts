@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { AppState, Entry, Harvest, Planting, Product } from './types';
 
 const KEY = 'sobat-cabe:v1';
-const initial: AppState = { plantings: [], entries: [], customProducts: [], shopDone: {}, harvests: [], done: {}, settings: { notify: false, endHst: 180, wa: { enabled: false, phone: '', secret: '', tomorrow: true, push: false } } };
+const initial: AppState = { plantings: [], entries: [], customProducts: [], shopDone: {}, harvests: [], done: {}, settings: { notify: false, endHst: 180, wa: { enabled: false, phone: '', secret: '', tomorrow: true, hour: 4, push: false } } };
 
 function load(): AppState {
   try {
@@ -54,6 +54,12 @@ export const actions = {
     const k = `${pid}:${key}`;
     const done = { ...state.done };
     if (done[k]) delete done[k]; else done[k] = date;
+    set({ ...state, done });
+  },
+  /** Tandai banyak tugas sekaligus; date null = batalkan. Kunci: `${pid}:${taskKey}`. */
+  setDone(keys: string[], date: string | null) {
+    const done = { ...state.done };
+    for (const k of keys) { if (date) done[k] = date; else delete done[k]; }
     set({ ...state, done });
   },
   toggleShop(pid: string, productId: string) {

@@ -5,7 +5,8 @@
 //   POST /api/wa?action=status — pemeriksaan: env, penyimpanan, perangkat, hasil pengiriman terakhir
 //   POST /api/wa?action=runnow — jalankan jalur pengingat harian sekarang juga (uji menyeluruh)
 //   GET  /api/wa?action=vapid — kunci publik VAPID untuk berlangganan push
-//   GET  /api/wa?action=cron  — dipanggil Vercel Cron tiap pagi (Authorization: Bearer CRON_SECRET)
+//   GET  /api/wa?action=cron&jam=N — dipanggil Vercel Cron tiap jam (N = jam WIB); hanya mengirim pada jam pilihan pengguna
+//        dan sekali lagi sejam kemudian bila gagal. Tanpa &jam = kirim sekarang. (Authorization: Bearer CRON_SECRET)
 // Web Push (RFC 8291 + VAPID) ditulis dengan node:crypto, tanpa pustaka tambahan.
 // Tidak mengimpor berkas lokal agar aman dibundel Vercel. Kunci API WhatsApp hanya ada di env server.
 
@@ -15,12 +16,13 @@ import { createCipheriv, createECDH, createPrivateKey, hkdfSync, randomBytes, si
 
 interface Sub { endpoint: string; keys: { p256dh: string; auth: string } }
 interface Item { date: string; planting: string; title: string; detail: string }
-interface Record_ { enabled: boolean; phone: string; tomorrow: boolean; items: Item[]; updatedAt: string; lastSent?: string; subs: Sub[]; lastPush?: string }
+interface Record_ { hour?: number; enabled: boolean; phone: string; tomorrow: boolean; items: Item[]; updatedAt: string; lastSent?: string; subs: Sub[]; lastPush?: string }
 
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 const env = (k: string) => process.env[k] || undefined;
 const KEY = 'sobat-cabe:reminders';
 const TZ = 'Asia/Jakarta';
+const DEFAULT_HOUR = 4;
 
 /* ---------- penyimpanan (Upstash Redis REST) ---------- */
 async function redis(cmd: string[]): Promise<unknown> {
@@ -184,6 +186,7 @@ async function pushAll(r: Record_, payload: object): Promise<{ sent: number; sub
 
 /* ---------- pengiriman harian ---------- */
 const LOG = KEY + ':log';
+const TICK = KEY + ':tick';
 const msgOf = (e: unknown) => (e instanceof Error ? e.message : 'Kesalahan tidak dikenal');
 interface RunLog { at: string; via: 'cron' | 'manual'; push: string; wa: string; errors: string[] }
 
@@ -224,11 +227,27 @@ async function runDaily(via: RunLog['via']): Promise<RunLog> {
   return log;
 }
 
+/** Panggilan cron tiap jam: catat denyut, lalu kirim hanya pada jam pilihan (atau ulangi sejam kemudian bila belum terkirim). */
+async function hourly(jam: number) {
+  await redis(['SET', TICK, new Date().toISOString()]);
+  const r = await load();
+  const hour = r?.hour ?? DEFAULT_HOUR;
+  if (!r) return { ok: true, skipped: 'belum disinkron' };
+  if (jam !== hour && jam !== hour + 1) return { ok: true, skipped: `jam pengingat ${hour}.00 WIB` };
+  if (jam === hour + 1) {
+    const today = todayJakarta();
+    const pushDone = !r.subs.length || r.lastPush === today || !pushPayload(r, today);
+    const waDone = !r.enabled || !r.phone || r.lastSent === today || !compose(r, today);
+    if (pushDone && waDone) return { ok: true, skipped: 'sudah selesai' };
+  }
+  return runDaily('cron');
+}
+
 async function status(endpoint: string) {
   const out = {
     cronSecret: !!env('CRON_SECRET'), vapid: !!(env('VAPID_PUBLIC_KEY') && env('VAPID_PRIVATE_KEY')),
     production: env('VERCEL_ENV') === 'production', storage: false, storageError: '', synced: '', devices: 0, thisDevice: false,
-    items: 0, today: 0, lastCron: null as RunLog | null
+    items: 0, today: 0, lastCron: null as RunLog | null, lastTick: ''
   };
   try {
     const r = await load();
@@ -239,6 +258,8 @@ async function status(endpoint: string) {
     }
     const raw = await redis(['GET', LOG + ':cron']);
     if (typeof raw === 'string') out.lastCron = JSON.parse(raw) as RunLog;
+    const tick = await redis(['GET', TICK]);
+    if (typeof tick === 'string') out.lastTick = tick;
   } catch (e) { out.storageError = msgOf(e); }
   return out;
 }
@@ -280,7 +301,8 @@ export default async function handler(req: Req, res: Res) {
       const cs = env('CRON_SECRET');
       if (!cs) throw new HttpError(500, 'CRON_SECRET belum diatur.');
       if (header(req, 'authorization') !== `Bearer ${cs}`) throw new HttpError(401, 'Tidak diizinkan.');
-      return res.status(200).json(await runDaily('cron'));
+      const jam = req.query.jam === undefined ? NaN : Number(req.query.jam);
+      return res.status(200).json(Number.isInteger(jam) ? await hourly(jam) : await runDaily('cron'));
     }
 
     if (req.method !== 'POST') throw new HttpError(405, 'Gunakan POST.');
@@ -296,19 +318,21 @@ export default async function handler(req: Req, res: Res) {
       const pc = (b.push ?? {}) as { enabled?: unknown; subscription?: unknown };
       const sub = parseSub(pc.subscription);
       if (sub) subs = [...subs.filter((x) => x.endpoint !== sub.endpoint), ...(pc.enabled === true ? [sub] : [])].slice(-10);
-      await save({ enabled, phone, tomorrow: b.tomorrow === true, items: parseItems(b.items), updatedAt: new Date().toISOString(), lastSent: prev?.lastSent, lastPush: prev?.lastPush, subs });
+      const h = b.hour;
+      const hour = typeof h === 'number' && Number.isInteger(h) && h >= 0 && h <= 22 ? h : prev?.hour ?? DEFAULT_HOUR;
+      await save({ hour, enabled, phone, tomorrow: b.tomorrow === true, items: parseItems(b.items), updatedAt: new Date().toISOString(), lastSent: prev?.lastSent, lastPush: prev?.lastPush, subs });
       return res.status(200).json({ ok: true });
     }
     if (action === 'status') return res.status(200).json(await status(str(b.endpoint, 600)));
     if (action === 'runnow') return res.status(200).json(await runDaily('manual'));
     if (action === 'test') {
-      await sendWA(str(b.phone, 30), '✅ *Sobat Cabe*\nPengingat WhatsApp berhasil tersambung. Tugas harian akan dikirim tiap pagi sekitar pukul 04.00 WIB.');
+      await sendWA(str(b.phone, 30), '✅ *Sobat Cabe*\nPengingat WhatsApp berhasil tersambung. Tugas harian akan dikirim setiap hari pada jam yang Anda pilih di Setelan.');
       return res.status(200).json({ ok: true });
     }
     if (action === 'pushtest') {
       const sub = parseSub(b.subscription);
       if (!sub) throw new HttpError(400, 'Perangkat belum berlangganan push.');
-      const r = await sendPush(sub, { title: 'Sobat Cabe ✅', body: 'Notifikasi push berhasil. Tugas harian akan muncul tiap pagi, walau aplikasi tertutup.', url: '/' });
+      const r = await sendPush(sub, { title: 'Sobat Cabe ✅', body: 'Notifikasi push berhasil. Tugas harian akan muncul pada jam pilihan Anda, walau aplikasi tertutup.', url: '/' });
       if (r === 'gone') throw new HttpError(410, 'Langganan push sudah tidak berlaku. Matikan lalu aktifkan lagi.');
       return res.status(200).json({ ok: true });
     }

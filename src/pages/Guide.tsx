@@ -1,7 +1,25 @@
 import { Link, useParams } from 'react-router-dom';
 import { useState } from 'react';
 import { GUIDE } from '../data/guide';
-import { Blocks, Badge, PageHead, Tools } from '../components';
+import { Blocks, Badge, Fold, Icon, PageHead, Tools } from '../components';
+
+const GROUPS: [string, string[]][] = [
+  ['Mulai di sini', ['ringkasan', 'lubang']],
+  ['Sebelum & saat tanam', ['bedengan', 'hayati', 'semai', 'rawat']],
+  ['Kocor & semprot', ['kocor-spray', 'spray', 'campur', 'mikroba']],
+  ['Hama, obat & panen', ['hama', 'produk', 'panen']],
+  ['Lainnya', ['polybag', 'batasan']]
+];
+const TERMS: [string, string][] = [
+  ['HST', 'Hari setelah tanam, yaitu umur tanaman sejak dipindah ke lahan. 20 HST = 20 hari setelah tanam.'],
+  ['Kocor', 'Menyiramkan larutan ke lubang tanam, bukan ke daun.'],
+  ['Semprot (spray)', 'Menyemprotkan larutan ke daun, terutama sisi bawahnya.'],
+  ['Susulan', 'Pupuk tambahan yang dimasukkan ke lubang di samping tanaman.'],
+  ['Vegetatif / generatif', 'Masa tumbuh daun / masa berbunga dan berbuah.'],
+  ['Rolling', 'Bergantian bahan. Di SOP Mas Udin: Cal-Ha dan Vitaron SL.'],
+  ['Kode IRAC / FRAC', 'Kelompok cara kerja obat hama / jamur. Kode sama berarti cara kerjanya sama, walau mereknya beda.'],
+  ['sdm', 'Sendok makan.']
+];
 
 function plain(s: (typeof GUIDE)[number]) {
   return (s.title + ' ' + s.summary + ' ' + JSON.stringify(s.blocks)).toLowerCase();
@@ -33,17 +51,33 @@ export default function Guide() {
       <PageHead kicker="Referensi" title="Panduan Mas Udin" />
       <input className="search" type="search" placeholder="Cari: mankozeb, thrips, pH…" value={q} onChange={(e) => setQ(e.target.value)} />
       <Tools />
-      <div className="legend">
-        <span><Badge s="SOP" /> dari SOP/wawancara</span>
-        <span><Badge s="SARAN" /> saran tambahan</span>
-        <span><Badge s="920" /> penyesuaian lahan</span>
-      </div>
-      {list.map((g) => (
-        <Link key={g.id} to={`/panduan/${g.id}`} className="plot guide">
-          <span className="gi" aria-hidden>{g.icon}</span>
-          <div><b>{g.title}</b><div className="muted small">{g.summary}</div></div>
-        </Link>
-      ))}
+      {!q.trim() && (
+        <Fold title="Arti istilah" sub="HST, kocor, susulan, kode obat, dan lainnya">
+          <dl className="terms">{TERMS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <div className="legend">
+            <span><Badge s="SOP" /> dari SOP/wawancara</span>
+            <span><Badge s="SARAN" /> di luar SOP</span>
+            <span><Badge s="920" /> penyesuaian lahan tinggi</span>
+          </div>
+        </Fold>
+      )}
+      {GROUPS.map(([title, ids]) => {
+        const gs = list.filter((g) => ids.includes(g.id));
+        return gs.length > 0 && (
+          <section key={title}>
+            <h2 className="sec">{title}</h2>
+            <div className="glist">
+              {gs.map((g) => (
+                <Link key={g.id} to={`/panduan/${g.id}`} className="grow-row">
+                  <span className="gi" aria-hidden>{g.icon}</span>
+                  <span className="grow"><b>{g.title}</b><small>{g.summary}</small></span>
+                  <Icon n="chev" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        );
+      })}
       {!list.length && <p className="muted center">Tidak ada hasil.</p>}
     </>
   );

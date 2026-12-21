@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { actions, getState, useStore } from '../lib/store';
-import { CalendarExport, PageHead } from '../components';
+import { CalendarExport, Fold, PageHead } from '../components';
 import { requestNotify } from '../lib/notify';
 import { getStatus, runDailyNow, sendPushTest, sendTest, syncReminders, type ServerStatus } from '../lib/reminders';
 import { pushSupported, subscribePush, unsubscribePush } from '../lib/push';
 import { setTheme, useTheme, type Theme } from '../lib/theme';
 
 type Note = { ok: boolean; text: string } | null;
+const hh = (h: number, m = 0) => `${String(h).padStart(2, '0')}.${String(m).padStart(2, '0')}`;
 const NoteBox = ({ n }: { n: Note }) => (n ? <p className={'callout ' + (n.ok ? 'ok' : 'warn')}>{n.text}</p> : null);
 
 export default function SettingsPage() {
@@ -38,35 +39,23 @@ export default function SettingsPage() {
     <>
       <PageHead kicker="Aplikasi" title="Pengaturan" />
 
-      <section className="card">
-        <h2 className="sec first">Tema tampilan</h2>
-        <div className="seg" role="radiogroup" aria-label="Tema">
-          {([['light', 'Terang'], ['dark', 'Gelap'], ['system', 'Ikuti sistem']] as [Theme, string][]).map(([t, l]) => (
-            <button key={t} role="radio" aria-checked={theme === t} className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>{l}</button>
-          ))}
-        </div>
-      </section>
-
-      <h2 className="sec">Pengingat di luar aplikasi</h2>
-      <section className="card form">
-        <h3 className="sub">1 · Sambungkan ke server</h3>
-        <p className="muted small">Server mengirim pengingat tiap pagi (±04.00 WIB) walau aplikasi tertutup. Aplikasi menyinkronkan jadwal dan centang tugas secara otomatis.</p>
+      <h2 className="sec first">Pengingat harian</h2>
+      <Fold title="Sambungan server" sub={w.syncError ? 'Sinkron gagal, ketuk untuk melihat' : hasSecret ? 'Kode sudah diisi' : 'Isi kode sekali saja agar pengingat bisa dikirim'} open={!hasSecret || !!w.syncError}>
+        <div className="form">
+        <p className="muted small">Server mengirim pengingat sekali sehari pada jam pilihan Anda, walau aplikasi tertutup. Aplikasi menyinkronkan jadwal dan centang tugas secara otomatis.</p>
         <label>Kode rahasia
           <input type="password" value={w.secret} onChange={(e) => actions.patchWa({ secret: e.target.value })} placeholder="APP_SECRET dari pengaturan Vercel" autoComplete="off" />
           <small>Sama dengan <code>APP_SECRET</code> di environment Vercel. Mencegah orang lain memakai server pengingat Anda.</small>
-        </label>
-        <label className="check-row">
-          <input type="checkbox" checked={w.tomorrow} onChange={(e) => actions.patchWa({ tomorrow: e.target.checked })} />
-          <span>Sertakan tugas besok</span>
         </label>
         <button type="button" className="btn" disabled={!hasSecret || !!busy} onClick={() => run('sync', () => syncReminders(s), 'Jadwal tersinkron ke server.')}>{busy === 'sync' ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}</button>
         <NoteBox n={notes.sync ?? null} />
         {w.syncError && <p className="callout warn">Sinkron terakhir gagal: {w.syncError} Selama ini gagal, pengingat harian tidak akan terkirim.</p>}
         {w.lastSync && <p className="muted small">Terakhir tersinkron: {new Date(w.lastSync).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
-      </section>
+        </div>
+      </Fold>
 
       <section className="card form">
-        <h3 className="sub">2 · Notifikasi push <span className="tag cek">Android & Chrome</span></h3>
+        <h3 className="sub">Notifikasi di HP</h3>
         <p className="muted small">Muncul di layar HP seperti notifikasi aplikasi biasa, walau aplikasi tertutup. Untuk hasil terbaik, pasang aplikasi lewat menu Chrome → <b>Instal aplikasi</b>.</p>
         {!pushSupported() && <p className="callout warn">Browser ini tidak mendukung notifikasi push.</p>}
         {permDenied && <p className="callout warn">Notifikasi diblokir untuk situs ini. Buka Chrome → ikon gembok di alamat → Izin → Notifikasi → Izinkan.</p>}
@@ -80,17 +69,28 @@ export default function SettingsPage() {
               note('push', { ok: true, text: 'Notifikasi push dimatikan di perangkat ini.' });
             }
           }} />
-          <span><b>Aktifkan di perangkat ini</b></span>
+          <span><b>Kirim pengingat ke HP ini</b></span>
         </label>
-        {!hasSecret && <p className="muted small">Isi kode rahasia di langkah 1 dulu.</p>}
+        {!hasSecret && <p className="muted small">Isi kode rahasia di Sambungan server dulu.</p>}
+        <label>Jam pengingat (WIB)
+          <select value={w.hour} onChange={(e) => actions.patchWa({ hour: Number(e.target.value) })}>
+            {Array.from({ length: 23 }, (_, h) => <option key={h} value={h}>{hh(h)}</option>)}
+          </select>
+          <small>Terkirim antara {hh(w.hour)} dan {hh(w.hour, 59)}. Bila pengingat hari ini sudah terkirim, jam baru berlaku mulai besok.</small>
+        </label>
+        {w.hour >= 15 && !w.tomorrow && <p className="callout info">Untuk jam sore atau malam, centang “Sertakan tugas besok” agar Anda sempat bersiap.</p>}
+        <label className="check-row">
+          <input type="checkbox" checked={w.tomorrow} onChange={(e) => actions.patchWa({ tomorrow: e.target.checked })} />
+          <span>Sertakan tugas besok</span>
+        </label>
         <button type="button" className="btn" disabled={!w.push || !w.pushSub || !!busy} onClick={() => run('pushtest', () => sendPushTest(s), 'Notifikasi tes dikirim. Periksa layar HP Anda.')}>{busy === 'pushtest' ? 'Mengirim…' : 'Kirim notifikasi tes'}</button>
         <NoteBox n={notes.push ?? notes.pushtest ?? null} />
       </section>
 
       <DailyCheck ready={hasSecret && w.push} />
 
-      <section className="card form">
-        <h3 className="sub">3 · WhatsApp</h3>
+      <Fold title="WhatsApp" sub={w.enabled ? 'Aktif' : 'Pilihan tambahan'}>
+        <div className="form">
         <label>Nomor WhatsApp
           <input type="tel" inputMode="tel" value={w.phone} onChange={(e) => actions.patchWa({ phone: e.target.value })} placeholder="081234567890" autoComplete="tel" />
         </label>
@@ -104,15 +104,17 @@ export default function SettingsPage() {
         {!waReady && <p className="muted small">Isi nomor dan kode rahasia dulu.</p>}
         <button type="button" className="btn" disabled={!waReady || !!busy} onClick={() => run('watest', () => sendTest(s), 'Pesan tes terkirim. Cek WhatsApp Anda.')}>{busy === 'watest' ? 'Mengirim…' : 'Kirim pesan tes'}</button>
         <NoteBox n={notes.wa ?? notes.watest ?? null} />
-      </section>
+        </div>
+      </Fold>
 
-      <section className="card">
-        <h2 className="sec first">Ekspor semua lahan ke kalender</h2>
+      <Fold title="Alarm di kalender HP" sub={'Berbunyi tepat waktu, tanpa internet'}>
+        <div className="form">
         <CalendarExport plantings={s.plantings} name="semua-lahan" />
-      </section>
+        </div>
+      </Fold>
 
-      <section className="card">
-        <h2 className="sec first">Notifikasi saat aplikasi dibuka</h2>
+      <Fold title="Saat aplikasi dibuka" sub={s.settings.notify ? 'Aktif' : 'Mati'}>
+        <div className="form">
         <label className="check-row form">
           <input type="checkbox" checked={s.settings.notify} onChange={async (e) => {
             if (e.target.checked) {
@@ -124,18 +126,30 @@ export default function SettingsPage() {
           <span>Ingatkan saat aplikasi dibuka</span>
         </label>
         {msg && <p className="callout info">{msg}</p>}
+        </div>
+      </Fold>
+
+      <h2 className="sec">Aplikasi</h2>
+      <section className="card">
+        <h3 className="sub">Tampilan</h3>
+        <div className="seg" role="radiogroup" aria-label="Tema">
+          {([['light', 'Terang'], ['dark', 'Gelap'], ['system', 'Ikuti sistem']] as [Theme, string][]).map(([t, l]) => (
+            <button key={t} role="radio" aria-checked={theme === t} className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>{l}</button>
+          ))}
+        </div>
       </section>
 
-      <section className="card form">
-        <h2 className="sec first">Jadwal</h2>
+      <Fold title="Lama jadwal semprot" sub={`Sampai umur ${s.settings.endHst} hari`}>
+        <div className="form">
         <label>Spray generatif dijadwalkan sampai (HST)
           <input type="number" min={100} max={300} value={s.settings.endHst} onChange={(e) => actions.setSettings({ endHst: Math.max(100, Math.min(300, parseInt(e.target.value) || 180)) })} />
           <small>Masa produktif ±6 bulan ≈ 180 HST.</small>
         </label>
-      </section>
+        </div>
+      </Fold>
 
-      <section className="card">
-        <h2 className="sec first">Data</h2>
+      <Fold title="Cadangkan data" sub={'Simpan, pulihkan, atau hapus'}>
+        <div className="form">
         <p className="muted small">Data tersimpan di perangkat ini (offline). Cadangkan secara berkala atau pindahkan ke perangkat lain.</p>
         <div className="row">
           <button className="btn" onClick={backup}>Cadangkan (.json)</button>
@@ -147,7 +161,9 @@ export default function SettingsPage() {
           }} />
         </div>
         <div className="row"><button className="btn danger" onClick={() => confirm('Hapus semua data lahan, jadwal, dan panen?') && actions.reset()}>Hapus semua data</button></div>
-      </section>
+        </div>
+      </Fold>
+
       <p className="muted small center">Sobat Cabe 1.0 · berdasarkan Panduan Cabai Ori 212 Mas Udin, Edisi 3 (920 mdpl).<br />Patuhi label produk, gunakan APD, dan cocokkan dengan kondisi lahan Anda.</p>
     </>
   );
@@ -155,6 +171,7 @@ export default function SettingsPage() {
 
 /** Memeriksa jalur pengingat harian, yang lebih panjang daripada tombol tes push. */
 function DailyCheck({ ready }: { ready: boolean }) {
+  const hour = useStore().settings.wa.hour;
   const [st, setSt] = useState<ServerStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [n, setN] = useState<Note>(null);
@@ -172,13 +189,14 @@ function DailyCheck({ ready }: { ready: boolean }) {
     [st.production, 'Deployment production', st.production ? 'Ya' : 'Bukan: jadwal otomatis Vercel hanya jalan di production'],
     [st.thisDevice, 'HP ini terdaftar di server', st.thisDevice ? `Ya (${st.devices} perangkat)` : 'Belum. Matikan lalu aktifkan lagi notifikasi push.'],
     [st.items > 0, 'Jadwal di server', st.items ? `${st.items} tugas, ${st.today} untuk hari ini` : 'Kosong'],
+    [!!st.lastTick && Date.now() - new Date(st.lastTick).getTime() < 2.5 * 3600000, 'Cron Vercel berjalan', st.lastTick ? `Terakhir memeriksa ${when(st.lastTick)}` : 'Belum tercatat. Tunggu 1–2 jam setelah deploy, lalu periksa lagi.'],
     [!!st.lastCron && Date.now() - new Date(st.lastCron.at).getTime() < 26 * 3600000 && !st.lastCron.errors.length, 'Pengiriman otomatis terakhir',
-      st.lastCron ? `${when(st.lastCron.at)} · push ${st.lastCron.push}${st.lastCron.errors.length ? ' · ' + st.lastCron.errors.join('; ') : ''}` : 'Belum tercatat. Periksa lagi besok setelah pukul 05.00.']
+      st.lastCron ? `${when(st.lastCron.at)} · push ${st.lastCron.push}${st.lastCron.errors.length ? ' · ' + st.lastCron.errors.join('; ') : ''}` : `Belum tercatat. Periksa lagi setelah pukul ${hh(hour + 1)}.`]
   ] : [];
   return (
-    <section className="card form">
-      <h3 className="sub">Periksa pengingat harian</h3>
-      <p className="muted small">Tombol tes di atas hanya menguji pengiriman ke HP. Pengingat jam 4 pagi juga membutuhkan jadwal tersimpan di server dan cron yang aktif. Uji seluruh jalurnya di sini.</p>
+    <Fold title="Pengingat tidak muncul?" sub="Periksa dan uji di sini">
+      <div className="form">
+      <p className="muted small">Tombol ini menguji jalur pengingat harian dari server sampai ke HP Anda.</p>
       <div className="row">
         <button type="button" className="btn primary" disabled={!ready || busy} onClick={() => act(async () => {
           const r = await runDailyNow();
@@ -189,7 +207,8 @@ function DailyCheck({ ready }: { ready: boolean }) {
       {!ready && <p className="muted small">Isi kode rahasia dan aktifkan notifikasi push dulu.</p>}
       <NoteBox n={n} />
       {st && <ul className="checks">{rows.map(([ok, l, d]) => <li key={l} className={ok ? 'ok' : 'bad'}><b>{l}</b><span>{d}</span></li>)}</ul>}
-      <p className="muted small">Bila semua hijau tetapi tetap terlambat: di HP buka Setelan → Aplikasi → Chrome → Baterai → <b>Tidak dibatasi</b>. Pengiriman Vercel gratis terjadi antara 04.00 dan 04.59, dengan percobaan ulang 05.00–05.59.</p>
-    </section>
+      <p className="muted small">Bila semua hijau tetapi tetap terlambat: di HP buka Setelan → Aplikasi → Chrome → Baterai → <b>Tidak dibatasi</b>. Bila pengiriman pukul {hh(hour)} gagal, server mencoba sekali lagi pada jam berikutnya.</p>
+      </div>
+    </Fold>
   );
 }

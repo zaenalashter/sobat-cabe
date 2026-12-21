@@ -1,16 +1,16 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { actions, useStore } from '../lib/store';
-import { CAT, buildSchedule, doneKey, hstNow, stageOf } from '../lib/schedule';
+import { CAT, buildSchedule, doneKey, hstNow, ageText } from '../lib/schedule';
 import { diffDays, fmt, relative, todayISO } from '../lib/date';
-import { CalendarExport, Empty, PageHead, TaskCard, toggleTask } from '../components';
+import { CalendarExport, Empty, LateHelp, PageHead, Stages, TaskCard, toggleTask } from '../components';
 import { PlantingForm } from './Plantings';
 import { nf, rp } from '../lib/calc';
 import { defSprayTanks } from '../lib/needs';
 import type { Category, Planting, Task } from '../lib/types';
 
 type Tab = 'jadwal' | 'kalender' | 'panen' | 'info';
-type Filter = 'next' | 'all' | 'done';
+type Filter = 'next' | 'late' | 'done';
 
 export default function PlantingDetail() {
   const { id } = useParams();
@@ -21,7 +21,6 @@ export default function PlantingDetail() {
   const [filter, setFilter] = useState<Filter>('next');
   const [cat, setCat] = useState<Category | 'all'>('all');
   const [editing, setEditing] = useState(false);
-  const anchor = useRef<HTMLDivElement>(null);
   const today = todayISO();
   const tasks = useMemo(() => (p ? buildSchedule(p, s.settings.endHst) : []), [p, s.settings.endHst]);
 
@@ -29,27 +28,24 @@ export default function PlantingDetail() {
 
   const isDone = (t: Task) => !!s.done[doneKey(p.id, t.key)];
   const hst = hstNow(p, today);
+  const late = tasks.filter((t) => !isDone(t) && t.date < today);
   const shown = tasks.filter((t) => {
     if (cat !== 'all' && t.cat !== cat) return false;
     if (filter === 'done') return isDone(t);
-    if (filter === 'next') return !isDone(t) && (t.date >= today || diffDays(today, t.date) <= 14);
-    return true;
+    return !isDone(t) && (filter === 'late' ? t.date < today : t.date >= today);
   });
   const groups = shown.reduce<{ date: string; list: Task[] }[]>((acc, t) => {
     const g = acc[acc.length - 1];
     if (g && g.date === t.date) g.list.push(t); else acc.push({ date: t.date, list: [t] });
     return acc;
   }, []);
-  const anchorDate = groups.find((g) => g.date >= today)?.date;
 
   return (
     <>
       <PageHead back={{ to: '/lahan', label: 'Lahan' }} kicker={`${p.variety === 'rawit' ? 'Cabai rawit' : 'Cabai keriting'} · tanam ${fmt(p.plantDate)}`} title={p.name}>
-        <div className="statline">
-          <span className="pill big">{hst < 0 ? `H${hst}` : `${hst} HST`}</span>
-          <span>{stageOf(hst)}</span>
-        </div>
+        <div className="statline"><span className="pill big">{ageText(hst)}</span></div>
       </PageHead>
+      <Stages hst={hst} />
       <div className="tabs" role="tablist">
         {(['jadwal', 'kalender', 'panen', 'info'] as Tab[]).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
@@ -61,19 +57,18 @@ export default function PlantingDetail() {
       {tab === 'jadwal' && (
         <>
           <div className="seg small-seg">
-            {([['next', 'Belum'], ['all', 'Semua'], ['done', 'Selesai']] as [Filter, string][]).map(([f, l]) => (
+            {([['next', 'Akan datang'], ['late', `Terlewat${late.length ? ` (${late.length})` : ''}`], ['done', 'Selesai']] as [Filter, string][]).map(([f, l]) => (
               <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{l}</button>
             ))}
           </div>
-          <div className="chips">
-            <button className={'chipbtn' + (cat === 'all' ? ' on' : '')} onClick={() => setCat('all')}>Semua</button>
-            {(Object.keys(CAT) as Category[]).map((c) => (
-              <button key={c} className={'chipbtn' + (cat === c ? ' on' : '')} style={{ ['--c' as string]: CAT[c].color }} onClick={() => setCat(c)}>{CAT[c].label}</button>
-            ))}
-          </div>
-          {shown.length === 0 && <Empty>Tidak ada tugas pada filter ini.</Empty>}
+          <select className="plain" value={cat} onChange={(e) => setCat(e.target.value as Category | 'all')} aria-label="Jenis pekerjaan">
+            <option value="all">Semua jenis pekerjaan</option>
+            {(Object.keys(CAT) as Category[]).map((c) => <option key={c} value={c}>{CAT[c].label}</option>)}
+          </select>
+          {filter === 'late' && shown.length > 0 && <LateHelp keys={shown.map((t) => doneKey(p.id, t.key))} today={today} />}
+          {shown.length === 0 && <Empty>{filter === 'late' ? 'Tidak ada tugas yang terlewat.' : filter === 'done' ? 'Belum ada tugas yang dicentang.' : 'Tidak ada tugas mendatang.'}</Empty>}
           {groups.map((g) => (
-            <div key={g.date} ref={g.date === anchorDate ? anchor : undefined} className="day">
+            <div key={g.date} className="day">
               <div className={'day-head' + (g.date === today ? ' today' : g.date < today ? ' past' : '')}>
                 <b>{g.date === today ? 'Hari ini' : relative(g.date, today)}</b>
                 <span>{fmt(g.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
@@ -83,7 +78,6 @@ export default function PlantingDetail() {
               ))}
             </div>
           ))}
-          {anchorDate && filter !== 'done' && <button className="fab" onClick={() => anchor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>↓ Ke hari ini</button>}
         </>
       )}
 
