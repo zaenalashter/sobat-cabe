@@ -286,7 +286,7 @@ export function stageOf(hst: number): string {
 }
 
 /** Tahap tanaman untuk penunjuk umur (batas = HST awal tahap). */
-export const STAGES: [number, string][] = [[-99, 'Siap lahan'], [0, 'Akar'], [15, 'Daun'], [45, 'Bunga & buah'], [95, 'Panen']];
+export const STAGES: [number, string][] = [[-99, 'Persiapan'], [0, 'Akar'], [15, 'Daun'], [45, 'Berbuah'], [95, 'Panen']];
 export const ageText = (hst: number) => (hst < 0 ? `${-hst} hari sebelum tanam` : hst === 0 ? 'Hari tanam' : `Umur ${hst} hari`);
 
 export const hstNow = (p: Planting, today = todayISO()) => diffDays(today, p.plantDate);

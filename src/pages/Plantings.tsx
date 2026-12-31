@@ -1,9 +1,9 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { actions, useStore } from '../lib/store';
-import { ageText, hstNow } from '../lib/schedule';
+import { buildSchedule, doneKey, hstNow } from '../lib/schedule';
 import { addDays, fmt, todayISO } from '../lib/date';
-import { Empty, PageHead, Stages } from '../components';
+import { Empty, PageHead, PlotCard } from '../components';
 import type { Planting, Variety } from '../lib/types';
 import type { Season } from '../lib/rolling';
 
@@ -96,7 +96,7 @@ export function PlantingForm({ initial, onSubmit, onCancel, submitLabel }: {
         </label>
         <label className="check-row">
           <input type="checkbox" checked={saran} onChange={(e) => setSaran(e.target.checked)} />
-          <span>Sertakan tugas opsional “saran” (kocor hayati, kocor kalsium, periksa parit saat musim hujan)</span>
+          <span>Sertakan tugas opsional “saran” (kocor hayati dan kocor kalsium)</span>
         </label>
       </details>
 
@@ -128,16 +128,11 @@ export default function Plantings() {
         </section>
       )}
       {!adding && !s.plantings.length && <Empty>Belum ada lahan.</Empty>}
-      {s.plantings.map((p) => {
-        const hst = hstNow(p, today);
-        return (
-          <Link key={p.id} to={`/lahan/${p.id}`} className="plot">
-            <div className="plot-top"><b>{p.name}</b><span className="pill">{ageText(hst)}</span></div>
-            <div className="muted">Tanam {fmt(p.plantDate)} · {p.variety === 'rawit' ? 'Rawit' : 'Keriting'} · {p.plants.toLocaleString('id-ID')} tanaman</div>
-            <Stages hst={hst} />
-          </Link>
-        );
-      })}
+      {s.plantings.map((p) => (
+        <PlotCard key={p.id} p={p} hst={hstNow(p, today)} today={today}
+          meta={`Tanam ${fmt(p.plantDate, { day: 'numeric', month: 'short' })} · ${p.variety === 'rawit' ? 'Rawit' : 'Keriting'} · ${p.plants.toLocaleString('id-ID')} tanaman`}
+          next={buildSchedule(p, s.settings.endHst).find((t) => t.date >= today && !s.done[doneKey(p.id, t.key)])} />
+      ))}
     </>
   );
 }

@@ -2,8 +2,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { actions, useStore } from '../lib/store';
 import { CAT, buildSchedule, doneKey, hstNow, ageText } from '../lib/schedule';
-import { diffDays, fmt, relative, todayISO } from '../lib/date';
-import { CalendarExport, Empty, LateHelp, PageHead, Stages, TaskCard, toggleTask } from '../components';
+import { addDays, diffDays, fmt, todayISO, weekStart } from '../lib/date';
+import { CalendarExport, Empty, Fold, LateHelp, PageHead, Stages, TaskCard, toggleTask } from '../components';
 import { PlantingForm } from './Plantings';
 import { nf, rp } from '../lib/calc';
 import { defSprayTanks } from '../lib/needs';
@@ -34,11 +34,13 @@ export default function PlantingDetail() {
     if (filter === 'done') return isDone(t);
     return !isDone(t) && (filter === 'late' ? t.date < today : t.date >= today);
   });
-  const groups = shown.reduce<{ date: string; list: Task[] }[]>((acc, t) => {
-    const g = acc[acc.length - 1];
-    if (g && g.date === t.date) g.list.push(t); else acc.push({ date: t.date, list: [t] });
+  const weeks = shown.reduce<{ mon: string; list: Task[] }[]>((acc, t) => {
+    const mon = weekStart(t.date);
+    const g = acc.find((w) => w.mon === mon);
+    if (g) g.list.push(t); else acc.push({ mon, list: [t] });
     return acc;
   }, []);
+  const thisMon = weekStart(today);
 
   return (
     <>
@@ -67,17 +69,23 @@ export default function PlantingDetail() {
           </select>
           {filter === 'late' && shown.length > 0 && <LateHelp keys={shown.map((t) => doneKey(p.id, t.key))} today={today} />}
           {shown.length === 0 && <Empty>{filter === 'late' ? 'Tidak ada tugas yang terlewat.' : filter === 'done' ? 'Belum ada tugas yang dicentang.' : 'Tidak ada tugas mendatang.'}</Empty>}
-          {groups.map((g) => (
-            <div key={g.date} className="day">
-              <div className={'day-head' + (g.date === today ? ' today' : g.date < today ? ' past' : '')}>
-                <b>{g.date === today ? 'Hari ini' : relative(g.date, today)}</b>
-                <span>{fmt(g.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-              </div>
-              {g.list.map((t) => (
-                <TaskCard key={t.key} task={t} today={today} showDate={false} done={isDone(t)} onToggle={() => toggleTask(p.id, t, isDone(t), today)} />
-              ))}
-            </div>
-          ))}
+          {weeks.map((w, i) => {
+            const n = Math.round(diffDays(w.mon, thisMon) / 7);
+            const sun = addDays(w.mon, 6);
+            const range = `${fmt(w.mon, { day: 'numeric', month: 'short' })} – ${fmt(sun, { day: 'numeric', month: 'short' })}`;
+            const title = n === 0 ? 'Minggu ini' : n === 1 ? 'Minggu depan' : n === -1 ? 'Minggu lalu' : range;
+            const kinds = Object.entries(w.list.reduce<Record<string, number>>((a, t) => ({ ...a, [CAT[t.cat].label]: (a[CAT[t.cat].label] ?? 0) + 1 }), {}))
+              .map(([k, v]) => `${v} ${k.toLowerCase()}`).join(' · ');
+            const open = filter === 'next' ? i < 2 : i === 0;
+            return (
+              <Fold key={w.mon} icon="cal" open={open} title={title}
+                sub={<>{Math.abs(n) <= 1 ? `${range} · ` : ''}{w.list.length} tugas{!open && kinds ? ` · ${kinds}` : ''}</>}>
+                {w.list.map((t) => (
+                  <TaskCard key={t.key} compact task={t} today={today} done={isDone(t)} onToggle={() => toggleTask(p.id, t, isDone(t), today)} />
+                ))}
+              </Fold>
+            );
+          })}
         </>
       )}
 

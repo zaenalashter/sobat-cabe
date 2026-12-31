@@ -403,3 +403,83 @@ body { font-size: 16px; }
 .druglist li { padding: 9px 0; margin: 0; border-bottom: 1px solid var(--line); }
 .drug-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .prob .pbody .prob-src { margin-top: 12px; }
+
+/* ================= v5: tampilan modern & tata letak ================= */
+:root { --radius: 20px; --shadow: 0 1px 2px rgba(20, 60, 40, .05), 0 6px 20px rgba(20, 70, 45, .07); --line: #dfeae3; }
+.app { max-width: 760px; }
+.main { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+
+/* Hero: gradasi lebih dalam + tekstur lembut */
+.hero { background: radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.18), transparent 55%), linear-gradient(155deg, var(--hero1), var(--hero2)); }
+.theme-btn { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,.25); }
+.theme-btn svg { width: 19px; height: 19px; }
+
+/* Menu bawah melayang */
+.tabbar { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 560px; padding: 6px; border-radius: 24px;
+  border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(20, 60, 40, .16); }
+.tab { border-radius: 18px; }
+.ti { width: 48px; height: 30px; }
+.toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+.fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+/* Kartu lahan */
+.plot { padding: 16px; }
+.plot-top { align-items: center; gap: 12px; }
+.plot-top small { display: block; font-size: 13px; color: var(--muted); font-weight: 500; }
+.plot-ico { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--mint); color: var(--primary-d); }
+.plot-age { flex: none; text-align: center; background: var(--primary); color: #fff; border-radius: 14px; padding: 5px 11px; line-height: 1.05; min-width: 58px; }
+.plot-age b { display: block; font-size: 19px; } .plot-age small { display: block; font-size: 10.5px; opacity: .9; font-weight: 600; }
+.plot .stages { margin: 14px 0 10px; }
+.stages li { border-top-width: 6px; border-radius: 2px; text-align: center; }
+.plot-foot { display: grid; gap: 3px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13.5px; }
+.stage-now { font-weight: 700; color: var(--primary-d); }
+.plot-next { color: var(--muted); } .plot-next b { color: var(--ink); font-weight: 600; }
+
+/* Pintasan: ubin seragam */
+.tools { gap: 10px; }
+.tool { flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; min-height: 0; }
+.tool-i { width: 40px; height: 40px; }
+.tool b { font-size: 15px; } .tool small { margin-top: -6px; }
+@media (min-width: 600px) { .tools { grid-template-columns: repeat(4, 1fr); } }
+
+/* Ikon di lipatan & daftar panduan */
+.fold-ico { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: var(--mint); color: var(--primary-d); }
+.fold.late { background: var(--card); border-color: var(--line); }
+.fold.late .fold-ico { background: var(--red-bg); color: var(--red); }
+.grow-row .gi { color: var(--primary-d); background: var(--mint); border-radius: 13px; }
+.grow-row .gi svg { width: 21px; height: 21px; }
+.grow-row { transition: background .15s; } .grow-row:active { background: var(--mint); }
+
+/* Kartu tugas lebih ringan */
+.task { border-left: 4px solid var(--c); }
+.task.late { border-left-color: var(--red); }
+.task-more { font-size: 13px; }
+
+/* Judul hari di jadwal */
+.day-head { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); background: color-mix(in srgb, var(--bg) 88%, transparent); margin-inline: -16px; padding-inline: 18px; }
+
+/* Belanja: tombol catat jadi pil */
+.link.buy { background: var(--mint); padding: 6px 12px; border-radius: 99px; font-size: 13px; margin-top: 4px; }
+
+/* Tab segmen sedikit lebih tegas */
+.tabs { background: color-mix(in srgb, var(--mint) 80%, var(--line)); }
+.search { box-shadow: var(--shadow); border-color: transparent; }
+.sec { letter-spacing: -.01em; }
+
+:root[data-theme='dark'] { --line: #26382f; --shadow: none; }
+:root[data-theme='dark'] .tabbar { box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+:root[data-theme='dark'] .plot-age { background: #2f8a63; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { --line: #26382f; --shadow: none; }
+  :root:not([data-theme='light']) .tabbar { box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.plot-top .plot-age small { color: inherit; font-size: 10.5px; opacity: .9; font-weight: 600; }
+
+/* Jadwal lahan per minggu: kartu ringkas */
+.task.compact { margin-bottom: 8px; }
+.task.compact .task-main { padding: 10px 14px 10px 0; }
+.task.compact .task-title { font-size: 15.5px; margin-top: 2px; }
+.task.compact .check { width: 52px; } .task.compact .check::before { width: 28px; height: 28px; }
+.task.compact .task-when { margin-top: 1px; font-weight: 600; }
+.fold .task.compact { margin-inline: -6px; }

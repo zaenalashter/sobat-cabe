@@ -10,6 +10,10 @@ const GROUPS: [string, string[]][] = [
   ['Hama, obat & panen', ['hama', 'produk', 'panen']],
   ['Lainnya', ['polybag', 'batasan']]
 ];
+const GICON: Record<string, Parameters<typeof Icon>[0]['n']> = {
+  ringkasan: 'list', lubang: 'map', bedengan: 'layers', hayati: 'dots', semai: 'sprout', rawat: 'hand',
+  'kocor-spray': 'drop', spray: 'spray', campur: 'flask', mikroba: 'shield', hama: 'bug', produk: 'cart', panen: 'basket', polybag: 'bag', batasan: 'info'
+};
 const TERMS: [string, string][] = [
   ['HST', 'Hari setelah tanam, yaitu umur tanaman sejak dipindah ke lahan. 20 HST = 20 hari setelah tanam.'],
   ['Kocor', 'Menyiramkan larutan ke lubang tanam, bukan ke daun.'],
@@ -52,7 +56,7 @@ export default function Guide() {
       <input className="search" type="search" placeholder="Cari: mankozeb, thrips, pH…" value={q} onChange={(e) => setQ(e.target.value)} />
       <Tools />
       {!q.trim() && (
-        <Fold title="Arti istilah" sub="HST, kocor, susulan, kode obat, dan lainnya">
+        <Fold icon="book" title="Arti istilah" sub="HST, kocor, susulan, kode obat, dan lainnya">
           <dl className="terms">{TERMS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
           <div className="legend">
             <span><Badge s="SOP" /> dari SOP/wawancara</span>
@@ -69,7 +73,7 @@ export default function Guide() {
             <div className="glist">
               {gs.map((g) => (
                 <Link key={g.id} to={`/panduan/${g.id}`} className="grow-row">
-                  <span className="gi" aria-hidden>{g.icon}</span>
+                  <span className="gi" aria-hidden><Icon n={GICON[g.id] ?? 'book'} /></span>
                   <span className="grow"><b>{g.title}</b><small>{g.summary}</small></span>
                   <Icon n="chev" />
                 </Link>

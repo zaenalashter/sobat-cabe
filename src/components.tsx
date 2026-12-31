@@ -4,7 +4,7 @@ import { isDarkNow, setTheme, useTheme } from './lib/theme';
 import type { Planting, Source, Task } from './lib/types';
 import { CAT, STAGES, ageText } from './lib/schedule';
 import type { Block } from './data/guide';
-import { diffDays, fmtShort } from './lib/date';
+import { diffDays, fmtShort, relative } from './lib/date';
 import { actions, useStore } from './lib/store';
 import { buildICS, downloadICS } from './lib/ics';
 import { dismissToast, toast, useToast } from './lib/toast';
@@ -27,7 +27,7 @@ export function PageHead({ kicker, title, back, children }: { kicker?: string; t
   return (
     <header className="hero">
       <button className="theme-btn" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}>
-        {dark ? '☀' : '☾'}
+        <Icon n={dark ? 'sun' : 'moon'} />
       </button>
       {back && <Link to={back.to} className="back">‹ {back.label}</Link>}
       {kicker && <div className="kicker">{kicker}</div>}
@@ -47,7 +47,23 @@ const ICONS: Record<string, string> = {
   stetho: 'M11 3a7 7 0 1 0 4.9 12l4.6 4.6M8 10h6M11 7v6',
   calc: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
   alert: 'M12 4 2.8 19.5h18.4zM12 10v4M12 17h.01',
-  chev: 'M9 6l6 6-6 6'
+  chev: 'M9 6l6 6-6 6',
+  sun: 'M12 4V2m0 20v-2m8-8h2M2 12h2m13.7-5.7 1.4-1.4M4.9 19.1l1.4-1.4m11.4 0 1.4 1.4M4.9 4.9l1.4 1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',
+  clock: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+  cal: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',
+  list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+  map: 'M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20',
+  layers: 'M12 3 2 8l10 5 10-5zM2 13l10 5 10-5',
+  dots: 'M8 8h.01M16 7h.01M12 12h.01M7 16h.01M17 15h.01M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15z',
+  hand: 'M7 11V6a1.5 1.5 0 0 1 3 0v4m0-1V4.5a1.5 1.5 0 0 1 3 0V10m0-4.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L3.5 14a1.5 1.5 0 0 1 2.5-1.6L7 14',
+  drop: 'M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z',
+  shield: 'M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6zM9 12l2 2 4-4',
+  spray: 'M8 10h6v11H8zM10 10V7h2v3M12 7h3l2-2M17 8h.01M19 6h.01M19 10h.01',
+  bug: 'M9 8a3 3 0 0 1 6 0M8 10h8v5a4 4 0 0 1-8 0zM4 13h4M16 13h4M5 8l3 2M19 8l-3 2M5 19l3-2M19 19l-3-2M12 10v9',
+  basket: 'M3 10h18l-2 10H5zM7 10l4-6M17 10l-4-6M9 14v3M15 14v3',
+  bag: 'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01'
 };
 export const Icon = ({ n }: { n: keyof typeof ICONS }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={ICONS[n]} /></svg>
@@ -68,15 +84,15 @@ function mixOf(t: Task) {
 }
 
 export function TaskCard({
-  task, done, onToggle, planting, today, showDate = true
-}: { task: Task; done: boolean; onToggle: () => void; planting?: string; today: string; showDate?: boolean }) {
+  task, done, onToggle, planting, today, showDate = true, compact = false
+}: { task: Task; done: boolean; onToggle: () => void; planting?: string; today: string; showDate?: boolean; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const c = CAT[task.cat];
   const overdue = !done && task.date < today;
   const mix = mixOf(task);
   const steps = mix ? mix.rest : task.items;
   return (
-    <article className={'task' + (done ? ' done' : '') + (overdue ? ' late' : '')} style={{ ['--c' as string]: c.color }}>
+    <article className={'task' + (compact ? ' compact' : '') + (done ? ' done' : '') + (overdue ? ' late' : '')} style={{ ['--c' as string]: c.color }}>
       <div className="task-row">
         <button className="check" onClick={onToggle} aria-label={`${done ? 'Batalkan selesai' : 'Tandai selesai'}: ${plainTitle(task)}`} aria-pressed={done}>
           {done ? '✓' : ''}
@@ -91,8 +107,8 @@ export function TaskCard({
           {(showDate || overdue) && (
             <div className="task-when">{showDate && fmtShort(task.date)}{overdue && <span className="late-tag">lewat {diffDays(today, task.date)} hari</span>}</div>
           )}
-          {!open && <div className="task-dose">{mix ? <><b>1 tangki {mix.vol} L:</b> {mix.parts.join(' + ')}</> : task.items[0]}</div>}
-          <span className="task-more">{open ? 'Tutup' : 'Lihat cara'} <i aria-hidden>{open ? '▴' : '▾'}</i></span>
+          {!open && !compact && <div className="task-dose">{mix ? <><b>1 tangki {mix.vol} L:</b> {mix.parts.join(' + ')}</> : task.items[0]}</div>}
+          {(!compact || open) && <span className="task-more">{open ? 'Tutup' : 'Lihat cara'} <i aria-hidden>{open ? '▴' : '▾'}</i></span>}
         </button>
       </div>
       {open && (
@@ -118,11 +134,11 @@ export function TaskCard({
 }
 
 /** Bagian yang bisa dibuka-tutup. */
-export function Fold({ title, sub, open, tone, children }: { title: string; sub?: ReactNode; open?: boolean; tone?: 'late'; children: ReactNode }) {
+export function Fold({ title, sub, open, tone, icon, children }: { title: string; sub?: ReactNode; open?: boolean; tone?: 'late'; icon?: keyof typeof ICONS; children: ReactNode }) {
   const [initial] = useState(open); // hanya keadaan awal, agar tidak menutup sendiri saat pengguna mengetik
   return (
     <details className={'fold' + (tone ? ' ' + tone : '')} open={initial}>
-      <summary><span className="grow"><b>{title}</b>{sub && <small>{sub}</small>}</span><span className="fold-i" aria-hidden><Icon n="chev" /></span></summary>
+      <summary>{icon && <span className="fold-ico" aria-hidden><Icon n={icon} /></span>}<span className="grow"><b>{title}</b>{sub && <small>{sub}</small>}</span><span className="fold-i" aria-hidden><Icon n="chev" /></span></summary>
       <div className="fold-body">{children}</div>
     </details>
   );
@@ -193,10 +209,29 @@ export function Tools() {
       {TOOLS.map((t) => (
         <Link key={t.title} to={t.to} className="tool">
           <span className="tool-i"><Icon n={t.icon} /></span>
-          <span><b>{t.title}</b><small>{t.sub}</small></span>
+          <b>{t.title}</b><small>{t.sub}</small>
         </Link>
       ))}
     </nav>
+  );
+}
+
+/** Kartu ringkas satu lahan: umur, tahap, dan tugas berikutnya. */
+export function PlotCard({ p, hst, next, today, meta }: { p: Planting; hst: number; next?: Task; today: string; meta?: string }) {
+  const cur = STAGES.reduce((a, [from], i) => (hst >= from ? i : a), 0);
+  return (
+    <Link to={`/lahan/${p.id}`} className="plot">
+      <div className="plot-top">
+        <span className="plot-ico" aria-hidden><Icon n="sprout" /></span>
+        <span className="grow"><b>{p.name}</b><small>{meta ?? `${p.variety === 'rawit' ? 'Rawit' : 'Keriting'} · ${p.plants.toLocaleString('id-ID')} tanaman`}</small></span>
+        <span className="plot-age"><b>{hst < 0 ? `H${hst}` : hst}</b><small>{hst < 0 ? 'sebelum tanam' : 'hari'}</small></span>
+      </div>
+      <Stages hst={hst} />
+      <div className="plot-foot">
+        <span className="stage-now">Tahap {STAGES[cur][1].toLowerCase()}</span>
+        {next && <span className="plot-next">Berikutnya: <b>{plainTitle(next).replace(' (opsional)', '')}</b> · {relative(next.date, today).toLowerCase()}</span>}
+      </div>
+    </Link>
   );
 }
 

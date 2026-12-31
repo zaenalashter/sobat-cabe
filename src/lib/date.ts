@@ -20,6 +20,8 @@ export function diffDays(a: string, b: string): number {
 export function fmt(iso: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) {
   return parse(iso).toLocaleDateString('id-ID', opts);
 }
+/** Senin di minggu yang sama (minggu dimulai hari Senin). */
+export const weekStart = (iso: string) => addDays(iso, -((parse(iso).getDay() + 6) % 7));
 export const fmtShort = (iso: string) => fmt(iso, { weekday: 'short', day: 'numeric', month: 'short' });
 export function relative(iso: string, today = todayISO()): string {
   const d = diffDays(iso, today);

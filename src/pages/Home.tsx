@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useMemo } from 'react';
 import { useStore } from '../lib/store';
-import { ageText, buildSchedule, doneKey, hstNow } from '../lib/schedule';
+import { buildSchedule, doneKey, hstNow } from '../lib/schedule';
 import { addDays, diffDays, fmt, relative, todayISO } from '../lib/date';
-import { Empty, Fold, LateHelp, PageHead, Section, Stages, TaskCard, Tools, toggleTask } from '../components';
+import { Empty, Fold, LateHelp, PageHead, PlotCard, Section, TaskCard, Tools, toggleTask } from '../components';
 import type { Task } from '../lib/types';
 import { BERCAK_DAYS } from '../lib/rolling';
 
@@ -59,7 +59,7 @@ export default function Home() {
       {!now.length && next && <Section title={`Berikutnya · ${relative(next.t.date, today)}`}>{card(next)}</Section>}
 
       {late.length > 0 && (
-        <Fold tone="late" title={`${late.length} tugas terlewat`} sub="Ketuk untuk memeriksa">
+        <Fold tone="late" icon="clock" title={`${late.length} tugas terlewat`} sub="Belum dicentang dalam 2 minggu terakhir">
           <LateHelp keys={lateKeys} today={today} />
           {late.map(card)}
         </Fold>
@@ -67,19 +67,13 @@ export default function Home() {
       {now.length > 0 && tomorrow.length > 0 && <Section title="Besok" count={tomorrow.length}>{tomorrow.map(card)}</Section>}
       {(() => {
         const list = (now.length ? week : [...tomorrow, ...week]).filter((i) => now.length || i !== next);
-        return list.length > 0 && <Fold title="7 hari ke depan" sub={`${list.length} tugas lagi`}>{list.map(card)}</Fold>;
+        return list.length > 0 && <Fold icon="cal" title="7 hari ke depan" sub={`${list.length} tugas lagi`}>{list.map(card)}</Fold>;
       })()}
 
       <h2 className="sec">Lahan saya</h2>
-      {rows.map(({ p }) => {
-        const hst = hstNow(p, today);
-        return (
-          <Link key={p.id} to={`/lahan/${p.id}`} className="plot">
-            <div className="plot-top"><b>{p.name}</b><span className="pill">{ageText(hst)}</span></div>
-            <Stages hst={hst} />
-          </Link>
-        );
-      })}
+      {rows.map(({ p, tasks }) => (
+        <PlotCard key={p.id} p={p} hst={hstNow(p, today)} today={today} next={tasks.find((t) => t.date >= today && !s.done[doneKey(p.id, t.key)])} />
+      ))}
 
       <h2 className="sec">Bantuan</h2>
       <Tools />

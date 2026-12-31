@@ -98,7 +98,7 @@ function ShopList({ products, pid, setPid, onBuy }: {
                 </div>
                 <div className="right">
                   <b>{pr.src === 'none' ? '—' : rp(cost)}</b>
-                  <button className="link" onClick={() => onBuy({ productId: prod.id, qty: Math.ceil(n.qty * 10) / 10, kind: 'beli' })}>Catat beli</button>
+                  <button className="link buy" onClick={() => onBuy({ productId: prod.id, qty: Math.ceil(n.qty * 10) / 10, kind: 'beli' })}>Catat beli</button>
                 </div>
               </div>
             ))}
@@ -109,7 +109,7 @@ function ShopList({ products, pid, setPid, onBuy }: {
                   <div className="item-title">{m.name}</div>
                   <div className="muted small">{m.desc} · jumlah tergantung luas lahan</div>
                 </div>
-                <div className="right"><button className="link" onClick={() => onBuy({ productId: m.id, kind: 'beli' })}>Catat beli</button></div>
+                <div className="right"><button className="link buy" onClick={() => onBuy({ productId: m.id, kind: 'beli' })}>Catat beli</button></div>
               </div>
             ))}
           </section>
